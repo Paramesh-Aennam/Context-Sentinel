@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
@@ -16,7 +18,23 @@ from sqlalchemy.orm import Session
 from api.database import get_db
 from api.models import User
 
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "context-sentinel-local-dev-jwt-secret-mark33-2026")
+logger = logging.getLogger("context_sentinel.auth")
+
+_PLACEHOLDER_SECRET = "replace-with-strong-32-plus-char-random-secret-in-prod"
+
+
+def _load_jwt_secret() -> str:
+    """Return the configured signing key; never fall back to a publicly known value."""
+    secret = os.getenv("JWT_SECRET_KEY", "").strip()
+    if secret and secret != _PLACEHOLDER_SECRET:
+        return secret
+    if os.getenv("APP_ENV", "development").lower() != "development":
+        raise RuntimeError("JWT_SECRET_KEY must be set to a private random value.")
+    logger.warning("JWT_SECRET_KEY not set; using a temporary key. Logins reset on restart.")
+    return secrets.token_urlsafe(48)
+
+
+JWT_SECRET_KEY = _load_jwt_secret()
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "480"))
 
@@ -63,16 +81,14 @@ def create_access_token(user: User) -> tuple[str, int]:
         "exp": expire_at,
         "iat": datetime.now(timezone.utc),
     }
-    secret = os.getenv("JWT_SECRET_KEY", JWT_SECRET_KEY)
-    token = jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
+    token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
     return token, int(expires_delta.total_seconds())
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
     """Decode and validate a JWT bearer token."""
-    secret = os.getenv("JWT_SECRET_KEY", JWT_SECRET_KEY)
     try:
-        return jwt.decode(token, secret, algorithms=[JWT_ALGORITHM])
+        return jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
     except jwt.ExpiredSignatureError as exc:
         raise SentinelAPIError(
             status_code=401,
