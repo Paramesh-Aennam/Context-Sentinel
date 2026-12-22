@@ -5,7 +5,7 @@ pydantic>=2.10.0
 pydantic-settings>=2.6.0
 python-dotenv>=1.0.1
 python-multipart>=0.0.12
-slowapi>=0.1.9
+slowapi>=0.1.10
 
 # Database & Migrations
 sqlalchemy>=2.0.36
