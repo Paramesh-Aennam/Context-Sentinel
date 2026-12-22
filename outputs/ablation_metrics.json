@@ -1,0 +1,94 @@
+{
+  "k": 4,
+  "alert_threshold": 45.0,
+  "dataset_summary": {
+    "total_cases": 25,
+    "planted_fraud_cases": 4,
+    "benign_cases": 21,
+    "ato_case_score": 99.91,
+    "ring_case_scores": {
+      "CASE_0005": 93.53,
+      "CASE_0006": 85.7,
+      "CASE_0007": 94.4
+    },
+    "travel_lookalike_score": 13.76,
+    "travel_lookalike_rule_score": 100.0
+  },
+  "models": [
+    {
+      "model_name": "Static Rules",
+      "score_key": "rule_score",
+      "k": 4,
+      "alert_threshold": 45.0,
+      "precision_at_k": 0.25,
+      "recall": 0.25,
+      "false_positive_rate": 0.3333,
+      "true_positives": 1,
+      "false_positives": 7,
+      "top_k_case_ids": [
+        "CASE_0002",
+        "CASE_0009",
+        "CASE_0003",
+        "CASE_0012"
+      ],
+      "flagged_case_ids": [
+        "CASE_0002",
+        "CASE_0009",
+        "CASE_0003",
+        "CASE_0012",
+        "CASE_0015",
+        "CASE_0018",
+        "CASE_0019",
+        "CASE_0023"
+      ]
+    },
+    {
+      "model_name": "Behavior-Only",
+      "score_key": "behavior_score",
+      "k": 4,
+      "alert_threshold": 45.0,
+      "precision_at_k": 0.75,
+      "recall": 1.0,
+      "false_positive_rate": 0.0952,
+      "true_positives": 4,
+      "false_positives": 2,
+      "top_k_case_ids": [
+        "CASE_0002",
+        "CASE_0007",
+        "CASE_0005",
+        "CASE_0009"
+      ],
+      "flagged_case_ids": [
+        "CASE_0002",
+        "CASE_0007",
+        "CASE_0005",
+        "CASE_0009",
+        "CASE_0014",
+        "CASE_0006"
+      ]
+    },
+    {
+      "model_name": "Behavior + Graph",
+      "score_key": "risk_score",
+      "k": 4,
+      "alert_threshold": 45.0,
+      "precision_at_k": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.0,
+      "true_positives": 4,
+      "false_positives": 0,
+      "top_k_case_ids": [
+        "CASE_0002",
+        "CASE_0007",
+        "CASE_0005",
+        "CASE_0006"
+      ],
+      "flagged_case_ids": [
+        "CASE_0002",
+        "CASE_0007",
+        "CASE_0005",
+        "CASE_0006"
+      ]
+    }
+  ]
+}
