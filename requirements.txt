@@ -14,7 +14,7 @@ psycopg[binary]>=3.2.0
 
 # Auth & Security
 PyJWT>=2.9.0
-passlib[bcrypt]>=1.7.4
+passlib[bcrypt]>=1.9.6
 bcrypt==4.0.1
 
 # Data, Graph & ML/Explainability
