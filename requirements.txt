@@ -26,5 +26,5 @@ lightgbm>=4.5.0
 shap>=0.46.0
 
 # Testing
-pytest>=8.3.0
+pytest>=9.2.0
 httpx>=0.27.2
