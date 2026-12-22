@@ -1,20 +1,22 @@
 services:
-  db:
+  postgres:
     image: postgres:16-alpine
-    container_name: context_sentinel_db
+    container_name: context_sentinel_postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: sentinel
-      POSTGRES_PASSWORD: sentinel
-      POSTGRES_DB: context_sentinel
+      POSTGRES_USER: ${POSTGRES_USER:-context_sentinel}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-context_sentinel_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-context_sentinel}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - sentinel_pgdata:/var/lib/postgresql/data
+      - context_sentinel_pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sentinel -d context_sentinel"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-context_sentinel} -d ${POSTGRES_DB:-context_sentinel}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
 
 volumes:
-  sentinel_pgdata:
+  context_sentinel_pgdata:
