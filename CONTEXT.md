@@ -1,12 +1,115 @@
-# Context Sentinel — Project Context
+# Context Sentinel — Living Architecture & Progress State (`CONTEXT.md`)
 
-- **Hackathon & Team:** Virtusa Jatayu Season 6 (Stage 2) | Use Case 2: Forward Deployed Engineering — Behavioral Fraud Intelligence | Team Mark33 (CVR College of Engineering)
-- **Current Stage & Step:** Stage 1, Step 1 (Blueprint docs & folder layout)
-- **Target Stack (v1 MVP):** Python 3.11+, FastAPI, Pandas/NumPy, NetworkX, Scikit-Learn / LightGBM, SHAP, PostgreSQL (or SQLite fallback in local dev), React + Vite + Tailwind (or Streamlit option), LLM narrative wrapper with read-only evidence & fallback.
+**Last Updated:** 2026-12-21  
+**Current Phase:** Phase 6 — Security Hardening, Automated Test Suite & Final Documentation (Done — Review Gate 6 Passed)
 
-## Core Architecture & Guardrails
-1. **Advisory-Only Copilot:** Never automatically freeze accounts, block transactions, or execute bank actions. Human investigators decide every case (`Confirm`, `Escalate`, `Dismiss`, `Need info`).
-2. **Score vs. Narrative Separation:** Risk scores (`0–100`) and SHAP reason codes come from deterministic rules + behavioral/graph/ML scoring—never invented or altered by the LLM.
-3. **PII Masking & Read-Only Evidence:** Customer PII is masked by default; summaries only cite facts from the retrieved case evidence packet.
-4. **Append-Only Auditability:** Analyst dispositions and feedback/model tuning events append immutable audit records with timestamps, model version, and rationale.
-5. **Point-in-Time & Super-Node Hygiene:** Features respect event chronology (no future leakage) and graph traversal filters out high-degree hub noise.
+---
+
+## 1. Phase Progress Summary
+
+| Phase | Description | Status |
+|---|---|---|
+| Phase 1 | System Design, Contracts, Infrastructure & Deterministic Seed Data | Done (Review Gate 1 Passed) |
+| Phase 2 | Point-in-Time Behavioral Engine, Graph Engine, ML/SHAP & Ablation | Done (Review Gate 2 Passed) |
+| Phase 3 | FastAPI Backend, Auth/RBAC, PII Masking & Append-Only Audit Loop | Done (Review Gate 3 Passed) |
+| Phase 4 | 4-Pane Investigator Workbench UI (React + TypeScript + Vite) | Done (Review Gate 4 Passed) |
+| Phase 5 | Read-Only Grounded Copilot & FDE Feedback Tuning Loop | Done (Review Gate 5 Passed) |
+| Phase 6 | Security Hardening, Automated Test Suite & Final Documentation | Done (Review Gate 6 Passed) |
+
+---
+
+## 2. Repository Structure
+
+```text
+JATAYU/
+├── GEMINI.md
+├── BUILD_PLAN.md
+├── CONTEXT.md
+├── README.md
+├── alembic.ini
+├── alembic/
+│   ├── env.py
+│   ├── script.py.mako
+│   └── versions/0001_initial_schema.py
+├── docker-compose.yml
+├── requirements.txt
+├── .env.example
+├── .gitignore
+├── docs/
+│   └── CONTRACTS.md
+├── data/
+│   ├── __init__.py
+│   ├── generate_data.py
+│   └── generated/synthetic_dataset.json
+├── engine/
+│   ├── __init__.py
+│   ├── behavior_features.py
+│   ├── graph_features.py
+│   ├── score_explain.py
+│   ├── evaluate_ablation.py
+│   └── copilot_summary.py
+├── api/
+│   ├── __init__.py
+│   ├── main.py
+│   ├── database.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── auth.py
+│   ├── limiter.py
+│   └── routes/
+│       ├── __init__.py
+│       ├── cases.py
+│       ├── audit.py
+│       └── fde.py
+├── scripts/
+│   ├── __init__.py
+│   ├── seed_db.py
+│   └── run_pipeline.py
+├── ui/
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── eslint.config.mjs
+│   └── src/
+│       ├── App.tsx
+│       ├── main.tsx
+│       ├── index.css
+│       ├── vite-env.d.ts
+│       ├── types/api.ts
+│       ├── api/client.ts
+│       └── components/
+│           ├── AdvisoryBanner.tsx
+│           ├── LoginView.tsx
+│           ├── AlertQueuePane.tsx
+│           ├── CaseOverviewPane.tsx
+│           ├── TimelineGraphPane.tsx
+│           ├── DispositionAuditPane.tsx
+│           └── GovernancePanel.tsx
+├── tests/
+│   ├── conftest.py
+│   ├── test_engines.py
+│   ├── test_api_rbac_audit.py
+│   └── test_concurrency_idempotency.py
+└── outputs/
+    └── ablation_metrics.json
+```
+
+---
+
+## 3. Database & Engine Status
+
+- PostgreSQL 16 (`postgres:16-alpine`) running on configured port (`5434` in local `.env`, `5432` default in `.env.example`), migrated (`0001_initial_schema`) with `trg_audit_logs_immutable` trigger.
+- Seeded idempotently with 25 customers, 982 events, and 3 RBAC demo users (`analyst`, `investigator`, `risk_lead`).
+- `Behavior + Graph` achieves `Precision@4 = 1.00`, `Recall = 1.00`, `FPR = 0.00` vs. `Static Rules` (`Precision@4 = 0.25`, `Recall = 0.25`, `FPR = 0.3333`) and `Behavior-Only` (`Precision@4 = 0.75`, `Recall = 1.00`, `FPR = 0.0952`).
+
+---
+
+## 4. Security & API Status
+
+- PyJWT bearer auth + `bcrypt` password verification + RBAC enforcement (`analyst`, `investigator`, `risk_lead`).
+- SlowAPI rate limiting on auth & mutation routes, CORS from `.env`, security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), and structured JSON request logging with `X-Correlation-ID`.
+- Read-only grounded copilot (`GET /api/v1/cases/{case_id}/copilot`) verified score-immutable.
+- FDE feedback tuning (`POST /api/v1/fde/tune`, `risk_lead` only) verified with `model_runs` versioning and `TUNE_MODEL` audit logging.
