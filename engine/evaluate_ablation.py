@@ -102,3 +102,48 @@ def evaluate_ablation(
         output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     return payload
+
+
+def evaluate_holdout_split(
+    scored_cases: dict[str, dict[str, Any]],
+    customers_by_id: dict[str, dict[str, Any]],
+    reviewed_customer_ids: set[str],
+    alert_threshold: float = 45.0,
+) -> dict[str, Any]:
+    """Evaluate strictly on unreviewed holdout cases to avoid in-sample FDE tuning bias."""
+    holdout_cids = {cid for cid in scored_cases if cid not in reviewed_customer_ids}
+    holdout_scored = {cid: scored_cases[cid] for cid in holdout_cids}
+    holdout_custs = {cid: customers_by_id[cid] for cid in holdout_cids if cid in customers_by_id}
+
+    holdout_positives = sum(1 for c in holdout_custs.values() if bool(c.get("is_planted_fraud", False)))
+    k_holdout = max(1, holdout_positives) if holdout_positives > 0 else min(4, max(1, len(holdout_scored)))
+
+    if not holdout_scored:
+        return {
+            "holdout_case_count": 0,
+            "holdout_fraud_count": 0,
+            "reviewed_feedback_count": len(reviewed_customer_ids),
+            "overlap_warning": "All cases were reviewed in feedback set; no unreviewed holdout cases remain.",
+            "models": [],
+        }
+
+    eval_res = evaluate_ablation(
+        holdout_scored,
+        holdout_custs,
+        k=k_holdout,
+        alert_threshold=alert_threshold,
+        output_path=None,
+    )
+    warning = (
+        f"{len(reviewed_customer_ids)} reviewed case(s) excluded from holdout split to prevent feedback leakage."
+        if reviewed_customer_ids
+        else "No prior Confirm/Dismiss feedback samples; holdout equals full evaluation set."
+    )
+    return {
+        "holdout_case_count": len(holdout_scored),
+        "holdout_fraud_count": holdout_positives,
+        "reviewed_feedback_count": len(reviewed_customer_ids),
+        "k": k_holdout,
+        "overlap_warning": warning,
+        "models": eval_res["models"],
+    }

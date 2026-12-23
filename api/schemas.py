@@ -269,7 +269,39 @@ class FDETuneResponse(BaseModel):
     feedback_counts: dict[str, int]
     before_metrics: dict[str, Any]
     after_metrics: dict[str, Any]
+    holdout_metrics: dict[str, Any] | None = None
+    evaluation_note: str | None = None
     tier_counts_before: dict[str, int]
     tier_counts_after: dict[str, int]
     params: dict[str, Any]
     audit_log_id: int
+
+
+class IngestedCaseItem(BaseModel):
+    case_id: str
+    customer_id: str
+    segment: str
+    risk_score: float
+    risk_tier: Literal["High", "Medium", "Low"]
+    rule_score: float
+    behavior_score: float
+    graph_score: float
+    isolation_score: float
+    pattern_tags: list[str]
+    top_reasons: list[TopReason]
+    event_count_48h: int
+    total_outbound_48h: float
+    timeline: list[CaseEventItem]
+    subgraph: SubgraphPayload
+    copilot_summary: CopilotSummary
+
+
+class CsvIngestResponse(BaseModel):
+    filename: str
+    detected_format: str
+    total_rows: int
+    unique_customers: int
+    delayed_observation_events: int
+    super_nodes_pruned: list[str]
+    cases: list[IngestedCaseItem]
+    eval_summary: dict[str, Any] | None = None

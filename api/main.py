@@ -17,6 +17,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from api.auth import (
     SentinelAPIError,
@@ -30,6 +31,7 @@ from api.models import User
 from api.routes.audit import router as audit_router
 from api.routes.cases import router as cases_router
 from api.routes.fde import router as fde_router
+from api.routes.ingest import router as ingest_router
 from api.schemas import (
     ErrorDetail,
     ErrorEnvelope,
@@ -129,6 +131,14 @@ def create_app() -> FastAPI:
             {"limit": str(exc.detail)},
         )
 
+    @app.exception_handler(StarletteHTTPException)
+    async def starlette_http_exception_handler(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        return _error_response(
+            exc.status_code,
+            f"HTTP_{exc.status_code}",
+            str(exc.detail),
+        )
+
     @app.exception_handler(HTTPException)
     async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
         return _error_response(
@@ -211,6 +221,7 @@ def create_app() -> FastAPI:
     app.include_router(cases_router)
     app.include_router(audit_router)
     app.include_router(fde_router)
+    app.include_router(ingest_router)
 
     return app
 
