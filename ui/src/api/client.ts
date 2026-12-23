@@ -116,11 +116,12 @@ export async function getMe(token: string): Promise<UserProfile> {
 
 export async function listCases(
   token: string,
-  params: { status?: string; risk_tier?: string; search?: string } = {},
+  params: { status?: string; risk_tier?: string; source?: string; search?: string } = {},
 ): Promise<CaseListResponse> {
   const q = new URLSearchParams();
   if (params.status) q.set('status', params.status);
   if (params.risk_tier) q.set('risk_tier', params.risk_tier);
+  if (params.source) q.set('source', params.source);
   if (params.search) q.set('search', params.search);
   const qs = q.toString();
   return request<CaseListResponse>(`/api/v1/cases${qs ? `?${qs}` : ''}`, { token });
@@ -195,10 +196,14 @@ export async function getSampleUnseenCsv(token: string): Promise<string> {
   return res.text();
 }
 
-export async function ingestCsvFile(token: string, file: File): Promise<CsvIngestResponse> {
+export async function ingestCsvFile(
+  token: string,
+  file: File,
+  persist = false,
+): Promise<CsvIngestResponse> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(`${API_BASE_URL}/api/v1/ingest/csv`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1/ingest/csv?persist=${persist ? 'true' : 'false'}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     body: form,
@@ -207,4 +212,13 @@ export async function ingestCsvFile(token: string, file: File): Promise<CsvInges
     throw await parseResponseError(res);
   }
   return (await res.json()) as CsvIngestResponse;
+}
+
+export async function clearUnreviewedCsvCases(
+  token: string,
+): Promise<{ removed: number; preserved_audited: number }> {
+  return request<{ removed: number; preserved_audited: number }>('/api/v1/ingest/csv-cases', {
+    method: 'DELETE',
+    token,
+  });
 }

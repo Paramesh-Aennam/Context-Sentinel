@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BarChart3, FileSpreadsheet, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
+  clearUnreviewedCsvCases,
   getAblationMetrics,
   getCaseDetail,
   getMe,
@@ -48,6 +49,7 @@ export function App() {
 
   const [tierFilter, setTierFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [revealedPii, setRevealedPii] = useState<RevealPIIResponse | null>(null);
@@ -55,6 +57,7 @@ export function App() {
   const [isRevealingPii, setIsRevealingPii] = useState(false);
   const [isSubmittingDecision, setIsSubmittingDecision] = useState(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [workbenchNotice, setWorkbenchNotice] = useState<string | null>(null);
 
   const handleLogout = useCallback(() => {
     saveStoredSession(null);
@@ -74,6 +77,7 @@ export function App() {
         const res = await listCases(authToken, {
           risk_tier: tierFilter || undefined,
           status: statusFilter || undefined,
+          source: sourceFilter || undefined,
           search: searchQuery || undefined,
         });
         setCases(res.items);
@@ -91,7 +95,7 @@ export function App() {
         setIsLoadingCases(false);
       }
     },
-    [tierFilter, statusFilter, searchQuery, handleLogout],
+    [tierFilter, statusFilter, sourceFilter, searchQuery, handleLogout],
   );
 
   const refreshDetail = useCallback(
@@ -200,6 +204,48 @@ export function App() {
     return res;
   };
 
+  const handleCsvImported = async (
+    topCaseId: string | null,
+    persistedIds: string[],
+    filename: string,
+  ): Promise<void> => {
+    if (!token) return;
+    setShowCsvModal(false);
+    setTierFilter('');
+    setStatusFilter('');
+    setSourceFilter('');
+    setSearchQuery('');
+    const res = await listCases(token, {});
+    setCases(res.items);
+    const nextCase =
+      (topCaseId && res.items.some((c) => c.case_id === topCaseId) ? topCaseId : null) ??
+      res.items[0]?.case_id ??
+      null;
+    if (nextCase) {
+      setSelectedCaseId(nextCase);
+    }
+    setWorkbenchNotice(
+      `Imported ${persistedIds.length} case(s) from "${filename}" into the live workbench queue${
+        nextCase ? ` · inspecting ${nextCase}` : ''
+      }.`,
+    );
+  };
+
+  const handleClearCsvImports = async () => {
+    if (!token) return;
+    setGlobalError(null);
+    try {
+      const res = await clearUnreviewedCsvCases(token);
+      setSourceFilter('');
+      await refreshQueue(token);
+      setWorkbenchNotice(
+        `Cleared ${res.removed} unreviewed CSV case(s); preserved ${res.preserved_audited} audited case(s).`,
+      );
+    } catch (err) {
+      setGlobalError(err instanceof Error ? err.message : 'Failed to clear CSV imports.');
+    }
+  };
+
   if (!token || !user) {
     return <LoginView onLogin={handleLogin} errorMessage={authError} isSubmitting={isLoggingIn} />;
   }
@@ -277,6 +323,19 @@ export function App() {
         </div>
       )}
 
+      {workbenchNotice && (
+        <div className="bg-cyan-950/70 border-b border-cyan-700/60 px-4 py-1.5 text-xs text-cyan-200 flex items-center justify-between gap-2">
+          <span>{workbenchNotice}</span>
+          <button
+            type="button"
+            onClick={() => setWorkbenchNotice(null)}
+            className="text-cyan-300 hover:text-white font-mono text-[11px]"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Model & Ablation Governance Panel */}
       {showGovernanceModal && ablation && (
         <GovernancePanel
@@ -291,6 +350,7 @@ export function App() {
         <CsvIntakeModal
           token={token}
           onClose={() => setShowCsvModal(false)}
+          onImportedToWorkbench={handleCsvImported}
         />
       )}
 
@@ -305,6 +365,11 @@ export function App() {
             onTierFilterChange={setTierFilter}
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
+            sourceFilter={sourceFilter}
+            onSourceFilterChange={setSourceFilter}
+            onClearCsvImports={() => {
+              void handleClearCsvImports();
+            }}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
             isLoading={isLoadingCases}

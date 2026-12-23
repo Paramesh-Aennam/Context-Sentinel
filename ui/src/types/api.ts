@@ -57,6 +57,7 @@ export interface CaseSummary {
   event_count_48h: number;
   total_outbound_48h: number;
   model_version: string;
+  source_tag?: string;
   last_decision: string | null;
   last_decision_at: string | null;
   updated_at: string;
@@ -270,6 +271,8 @@ export interface CsvIngestResponse {
   unique_customers: number;
   delayed_observation_events: number;
   super_nodes_pruned: string[];
+  persisted_to_db?: boolean;
+  persisted_case_ids?: string[];
   cases: IngestedCaseItem[];
   eval_summary?: Record<string, unknown> | null;
 }

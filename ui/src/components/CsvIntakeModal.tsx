@@ -17,6 +17,7 @@ import type { CsvIngestResponse, IngestedCaseItem } from '../types/api';
 interface CsvIntakeModalProps {
   token: string;
   onClose: () => void;
+  onImportedToWorkbench?: (topCaseId: string | null, persistedIds: string[], filename: string) => Promise<void>;
 }
 
 function tierBadgeClass(tier: string): string {
@@ -37,8 +38,9 @@ function formatAmount(amount: number, currency = 'INR'): string {
   }
 }
 
-export function CsvIntakeModal({ token, onClose }: CsvIntakeModalProps) {
+export function CsvIntakeModal({ token, onClose, onImportedToWorkbench }: CsvIntakeModalProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [persistToDashboard, setPersistToDashboard] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<CsvIngestResponse | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -82,11 +84,17 @@ export function CsvIntakeModal({ token, onClose }: CsvIntakeModalProps) {
     ).length;
   }, [selectedCase, cutoffMs]);
 
-  const handleScoreFile = async (file: File) => {
+  const handleScoreFile = async (file: File, persistOverride?: boolean) => {
+    const shouldPersist = persistOverride ?? persistToDashboard;
     setErrorMsg(null);
     setIsLoading(true);
     try {
-      const res = await ingestCsvFile(token, file);
+      const res = await ingestCsvFile(token, file, shouldPersist);
+      if (shouldPersist && res.persisted_to_db && onImportedToWorkbench) {
+        const persisted = res.persisted_case_ids ?? res.cases.map((c) => c.case_id);
+        await onImportedToWorkbench(persisted[0] ?? null, persisted, res.filename);
+        return;
+      }
       setResult(res);
       setSelectedCaseId(res.cases[0]?.case_id ?? null);
       setReplayIndex(null);
@@ -110,7 +118,12 @@ export function CsvIntakeModal({ token, onClose }: CsvIntakeModalProps) {
     try {
       const csvText = await getSampleUnseenCsv(token);
       const sampleFile = new File([csvText], 'sample_unseen_ledger.csv', { type: 'text/csv' });
-      const res = await ingestCsvFile(token, sampleFile);
+      const res = await ingestCsvFile(token, sampleFile, persistToDashboard);
+      if (persistToDashboard && res.persisted_to_db && onImportedToWorkbench) {
+        const persisted = res.persisted_case_ids ?? res.cases.map((c) => c.case_id);
+        await onImportedToWorkbench(persisted[0] ?? null, persisted, res.filename);
+        return;
+      }
       setResult(res);
       setSelectedCaseId(res.cases[0]?.case_id ?? null);
       setReplayIndex(null);
@@ -133,7 +146,7 @@ export function CsvIntakeModal({ token, onClose }: CsvIntakeModalProps) {
                 Unseen CSV Ledger Intake &amp; Delayed Observation Replay
               </h2>
               <p className="text-[11px] text-slate-400">
-                Scores unseen Context Sentinel or IBM AML HI-Small CSVs in-memory using behavioral, graph &amp; SHAP engines without mutating seeded cases.
+                Scores unseen Context Sentinel or IBM AML HI-Small CSVs and imports them directly into the 4-pane dashboard queue (or previews in-memory).
               </p>
             </div>
           </div>
@@ -175,6 +188,16 @@ export function CsvIntakeModal({ token, onClose }: CsvIntakeModalProps) {
               <Play className="w-3.5 h-3.5" />
               Load &amp; Score Sample Unseen Ledger
             </button>
+
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={persistToDashboard}
+                onChange={(e) => setPersistToDashboard(e.target.checked)}
+                className="accent-cyan-400"
+              />
+              <span>Import into main Workbench Queue</span>
+            </label>
           </div>
 
           <div className="text-[11px] font-mono text-slate-400">

@@ -1,4 +1,4 @@
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { CaseSummary } from '../types/api';
 
 interface AlertQueuePaneProps {
@@ -9,6 +9,9 @@ interface AlertQueuePaneProps {
   onTierFilterChange: (tier: string) => void;
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
+  sourceFilter: string;
+  onSourceFilterChange: (source: string) => void;
+  onClearCsvImports?: () => void;
   searchQuery: string;
   onSearchQueryChange: (q: string) => void;
   isLoading: boolean;
@@ -36,10 +39,14 @@ export function AlertQueuePane({
   onTierFilterChange,
   statusFilter,
   onStatusFilterChange,
+  sourceFilter,
+  onSourceFilterChange,
+  onClearCsvImports,
   searchQuery,
   onSearchQueryChange,
   isLoading,
 }: AlertQueuePaneProps) {
+  const hasCsvCases = cases.some((c) => c.source_tag === 'csv_import');
   return (
     <aside className="flex flex-col h-full bg-slate-900/70 border-r border-slate-800 overflow-hidden">
       <div className="p-3 border-b border-slate-800 space-y-2.5">
@@ -93,6 +100,40 @@ export function AlertQueuePane({
             <option value="dismissed">dismissed</option>
           </select>
         </div>
+
+        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+          {(
+            [
+              ['', 'All Sources'],
+              ['seeded', 'Seeded'],
+              ['csv_import', 'CSV'],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => onSourceFilterChange(val)}
+              className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-colors ${
+                sourceFilter === val
+                  ? 'bg-cyan-950/70 border-cyan-500 text-cyan-200'
+                  : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          {(hasCsvCases || sourceFilter === 'csv_import') && onClearCsvImports && (
+            <button
+              type="button"
+              onClick={onClearCsvImports}
+              title="Clear unreviewed CSV imports (keeps cases with audit logs)"
+              className="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-950 hover:bg-rose-950/60 text-slate-400 hover:text-rose-200 border border-slate-800"
+            >
+              <Trash2 className="w-2.5 h-2.5" />
+              Reset CSV
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto divide-y divide-slate-800/70">
@@ -130,6 +171,11 @@ export function AlertQueuePane({
                   <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${statusBadgeClass(c.status)}`}>
                     {c.status}
                   </span>
+                  {c.source_tag === 'csv_import' && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-cyan-950/80 text-cyan-300 border border-cyan-700/60">
+                      CSV
+                    </span>
+                  )}
                   {c.rule_score >= 45 && c.risk_score < 45 && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">
                       Rule FP Avoided ({c.rule_score.toFixed(0)})
