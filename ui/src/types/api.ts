@@ -230,8 +230,46 @@ export interface FDETuneResponse {
   feedback_counts: Record<string, number>;
   before_metrics: Record<string, unknown>;
   after_metrics: Record<string, unknown>;
+  holdout_metrics?: {
+    holdout_case_count: number;
+    holdout_fraud_count: number;
+    reviewed_feedback_count: number;
+    overlap_warning?: string;
+    models?: AblationModelMetrics[];
+  } | null;
+  evaluation_note?: string | null;
   tier_counts_before: Record<string, number>;
   tier_counts_after: Record<string, number>;
   params: Record<string, unknown>;
   audit_log_id: number;
+}
+
+export interface IngestedCaseItem {
+  case_id: string;
+  customer_id: string;
+  segment: string;
+  risk_score: number;
+  risk_tier: 'High' | 'Medium' | 'Low';
+  rule_score: number;
+  behavior_score: number;
+  graph_score: number;
+  isolation_score: number;
+  pattern_tags: string[];
+  top_reasons: TopReason[];
+  event_count_48h: number;
+  total_outbound_48h: number;
+  timeline: CaseEventItem[];
+  subgraph: SubgraphPayload;
+  copilot_summary: CopilotSummary;
+}
+
+export interface CsvIngestResponse {
+  filename: string;
+  detected_format: string;
+  total_rows: number;
+  unique_customers: number;
+  delayed_observation_events: number;
+  super_nodes_pruned: string[];
+  cases: IngestedCaseItem[];
+  eval_summary?: Record<string, unknown> | null;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BarChart3, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
+import { BarChart3, FileSpreadsheet, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import {
   getAblationMetrics,
   getCaseDetail,
@@ -16,6 +16,7 @@ import {
 import { AdvisoryBanner } from './components/AdvisoryBanner';
 import { AlertQueuePane } from './components/AlertQueuePane';
 import { CaseOverviewPane } from './components/CaseOverviewPane';
+import { CsvIntakeModal } from './components/CsvIntakeModal';
 import { DispositionAuditPane } from './components/DispositionAuditPane';
 import { GovernancePanel } from './components/GovernancePanel';
 import { LoginView } from './components/LoginView';
@@ -43,6 +44,7 @@ export function App() {
   const [caseDetail, setCaseDetail] = useState<CaseDetailResponse | null>(null);
   const [ablation, setAblation] = useState<AblationMetricsResponse | null>(null);
   const [showGovernanceModal, setShowGovernanceModal] = useState(false);
+  const [showCsvModal, setShowCsvModal] = useState(false);
 
   const [tierFilter, setTierFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -219,6 +221,15 @@ export function App() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowCsvModal(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-indigo-950/80 hover:bg-indigo-900/80 text-cyan-300 border border-indigo-700/60"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            CSV Intake
+          </button>
+
           {ablation && (
             <button
               type="button"
@@ -273,6 +284,13 @@ export function App() {
           userRole={user.role}
           onClose={() => setShowGovernanceModal(false)}
           onRunTune={handleRunTune}
+        />
+      )}
+
+      {showCsvModal && (
+        <CsvIntakeModal
+          token={token}
+          onClose={() => setShowCsvModal(false)}
         />
       )}
 

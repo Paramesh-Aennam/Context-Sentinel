@@ -5,6 +5,7 @@ import type {
   CaseDetailResponse,
   CaseListResponse,
   CopilotSummary,
+  CsvIngestResponse,
   DecisionAction,
   DecisionResponse,
   FDETuneResponse,
@@ -55,6 +56,23 @@ export function saveStoredSession(session: StoredSession | null): void {
   window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
 }
 
+async function parseResponseError(res: Response): Promise<SentinelApiError> {
+  let errCode = `HTTP_${res.status}`;
+  let errMsg = res.statusText || 'Request failed';
+  let errDetails: Record<string, unknown> = {};
+  try {
+    const parsed = (await res.json()) as Partial<ApiErrorEnvelope>;
+    if (parsed?.error) {
+      errCode = parsed.error.code || errCode;
+      errMsg = parsed.error.message || errMsg;
+      errDetails = parsed.error.details || {};
+    }
+  } catch {
+    // keep fallback HTTP error
+  }
+  return new SentinelApiError(res.status, errCode, errMsg, errDetails);
+}
+
 async function request<T>(
   path: string,
   options: {
@@ -79,20 +97,7 @@ async function request<T>(
   });
 
   if (!res.ok) {
-    let errCode = `HTTP_${res.status}`;
-    let errMsg = res.statusText || 'Request failed';
-    let errDetails: Record<string, unknown> = {};
-    try {
-      const parsed = (await res.json()) as Partial<ApiErrorEnvelope>;
-      if (parsed?.error) {
-        errCode = parsed.error.code || errCode;
-        errMsg = parsed.error.message || errMsg;
-        errDetails = parsed.error.details || {};
-      }
-    } catch {
-      // keep fallback HTTP error
-    }
-    throw new SentinelApiError(res.status, errCode, errMsg, errDetails);
+    throw await parseResponseError(res);
   }
 
   return (await res.json()) as T;
@@ -178,4 +183,28 @@ export async function triggerFdeTune(
     token,
     body: { notes, apply_reweight: applyReweight },
   });
+}
+
+export async function getSampleUnseenCsv(token: string): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/api/v1/ingest/sample-csv`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    throw await parseResponseError(res);
+  }
+  return res.text();
+}
+
+export async function ingestCsvFile(token: string, file: File): Promise<CsvIngestResponse> {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await fetch(`${API_BASE_URL}/api/v1/ingest/csv`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  if (!res.ok) {
+    throw await parseResponseError(res);
+  }
+  return (await res.json()) as CsvIngestResponse;
 }

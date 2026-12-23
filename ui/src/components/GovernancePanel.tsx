@@ -161,6 +161,16 @@ export function GovernancePanel({ ablation, userRole, onClose, onRunTune }: Gove
                 <div>
                   Tiers after: High={tuneResult.tier_counts_after.High}, Med={tuneResult.tier_counts_after.Medium}, Low={tuneResult.tier_counts_after.Low}
                 </div>
+                {tuneResult.holdout_metrics && (
+                  <div className="text-cyan-300 pt-0.5">
+                    Holdout ({tuneResult.holdout_metrics.holdout_case_count} unreviewed):{' '}
+                    {tuneResult.holdout_metrics.models?.find((m) => m.model_name === 'Behavior + Graph')
+                      ? `P@${tuneResult.holdout_metrics.models.find((m) => m.model_name === 'Behavior + Graph')?.k}=${(
+                          (tuneResult.holdout_metrics.models.find((m) => m.model_name === 'Behavior + Graph')?.precision_at_k ?? 0) * 100
+                        ).toFixed(0)}%`
+                      : tuneResult.evaluation_note}
+                  </div>
+                )}
               </div>
             )}
           </div>
