@@ -176,6 +176,8 @@ def create_app() -> FastAPI:
             ) from exc
         return HealthResponse(status="ok", database="connected")
 
+    limiter._route_limits.pop("api.main.login", None)
+
     @app.post("/api/v1/auth/login", response_model=TokenResponse, tags=["auth"])
     @limiter.limit(os.getenv("RATE_LIMIT_AUTH", "20/minute"))
     def login(

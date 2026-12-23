@@ -74,6 +74,7 @@ class CaseSummary(BaseModel):
     event_count_48h: int
     total_outbound_48h: float
     model_version: str
+    source_tag: str = "seeded"
     last_decision: str | None = None
     last_decision_at: datetime | None = None
     updated_at: datetime
@@ -303,5 +304,7 @@ class CsvIngestResponse(BaseModel):
     unique_customers: int
     delayed_observation_events: int
     super_nodes_pruned: list[str]
+    persisted_to_db: bool = False
+    persisted_case_ids: list[str] = Field(default_factory=list)
     cases: list[IngestedCaseItem]
     eval_summary: dict[str, Any] | None = None

@@ -37,14 +37,23 @@ from engine.score_explain import ModelParams, score_and_explain_cases
 
 
 def _load_domain_snapshot(db: Session) -> dict[str, Any]:
-    """Load entities and events from DB without exposing evaluation labels to engines."""
-    customers_rows = db.scalars(select(Customer).order_by(Customer.customer_id)).all()
-    accounts_rows = db.scalars(select(Account)).all()
+    """Load seeded benchmark entities and events without exposing evaluation labels or CSV imports."""
+    customers_rows = db.scalars(
+        select(Customer)
+        .where(Customer.scenario_tag != "csv_import")
+        .order_by(Customer.customer_id)
+    ).all()
+    seeded_cids = {c.customer_id for c in customers_rows}
+    accounts_rows = [a for a in db.scalars(select(Account)).all() if a.customer_id in seeded_cids]
     devices_rows = db.scalars(select(Device)).all()
     ips_rows = db.scalars(select(IPAddress)).all()
     cps_rows = db.scalars(select(Counterparty)).all()
     flagged_rows = db.scalars(select(FlaggedEntity)).all()
-    events_rows = db.scalars(select(Event).order_by(Event.event_time, Event.event_id)).all()
+    events_rows = [
+        e
+        for e in db.scalars(select(Event).order_by(Event.event_time, Event.event_id)).all()
+        if e.customer_id in seeded_cids
+    ]
 
     customers_eval: dict[str, dict[str, Any]] = {}
     customers_clean: dict[str, dict[str, Any]] = {}

@@ -168,3 +168,74 @@ def test_scale_benchmark_script_exists() -> None:
     root = Path(__file__).resolve().parent.parent
     out = root / "outputs" / "scale_benchmark.json"
     assert out.exists(), "Run scripts/benchmark_scale.py to generate outputs/scale_benchmark.json"
+
+
+def test_csv_ingest_persist_to_dashboard_decisions_and_cleanup(api_client) -> None:
+    """Verify persist=true imports CSV cases into live workbench queue with full detail/decision/cleanup."""
+    tok_inv = _login(api_client, "investigator", "SentinelInvestigator!2026")
+    tok_lead = _login(api_client, "risk_lead", "SentinelLead!2026")
+
+    sample_csv = api_client.get("/api/v1/ingest/sample-csv", headers={"Authorization": f"Bearer {tok_inv}"}).text.encode("utf-8")
+
+    imp = api_client.post(
+        "/api/v1/ingest/csv?persist=true",
+        headers={"Authorization": f"Bearer {tok_inv}"},
+        files={"file": ("sample_unseen_ledger.csv", sample_csv, "text/csv")},
+    )
+    assert imp.status_code == 200, imp.text
+    imp_data = imp.json()
+    assert imp_data["persisted_to_db"] is True
+    assert len(imp_data["persisted_case_ids"]) == 3
+    top_case_id = imp_data["persisted_case_ids"][0]
+
+    # Visible in main /cases queue alongside seeded cases & filterable by source=csv_import
+    all_q = api_client.get("/api/v1/cases", headers={"Authorization": f"Bearer {tok_inv}"}).json()
+    assert all_q["total"] == 28
+
+    csv_q = api_client.get("/api/v1/cases?source=csv_import", headers={"Authorization": f"Bearer {tok_inv}"}).json()
+    assert csv_q["total"] == 3
+    assert all(c["source_tag"] == "csv_import" for c in csv_q["items"])
+
+    # Full detail view works seamlessly for imported case
+    detail = api_client.get(f"/api/v1/cases/{top_case_id}", headers={"Authorization": f"Bearer {tok_inv}"})
+    assert detail.status_code == 200
+    d_json = detail.json()
+    assert len(d_json["timeline"]) >= 5
+    assert len(d_json["subgraph"]["nodes"]) >= 3
+    assert d_json["copilot_summary"]["scores_immutable_verified"] is True
+
+    # Reveal PII and Confirm disposition work on imported case
+    pii = api_client.post(
+        f"/api/v1/cases/{top_case_id}/reveal-pii",
+        headers={"Authorization": f"Bearer {tok_inv}"},
+        json={"reason": "Verify imported mule subject"},
+    )
+    assert pii.status_code == 200
+
+    dec = api_client.post(
+        f"/api/v1/cases/{top_case_id}/decision",
+        headers={"Authorization": f"Bearer {tok_inv}", "Idempotency-Key": "csv-confirm-top-1"},
+        json={"action": "Confirm", "reason": "Confirmed shared mule device CSV intake"},
+    )
+    assert dec.status_code == 200
+    assert dec.json()["status"] == "confirmed"
+
+    # Seeded FDE tuning / ablation still evaluates cleanly on the 25 seeded cases
+    tune = api_client.post(
+        "/api/v1/fde/tune",
+        headers={"Authorization": f"Bearer {tok_lead}"},
+        json={"notes": "Tune with imported CSV feedback present"},
+    )
+    assert tune.status_code == 200
+    assert tune.json()["holdout_metrics"]["holdout_case_count"] == 25
+
+    # Cleanup removes unreviewed CSV imports (2) while strictly preserving the audited one (1)
+    clean = api_client.delete("/api/v1/ingest/csv-cases", headers={"Authorization": f"Bearer {tok_inv}"})
+    assert clean.status_code == 200
+    c_json = clean.json()
+    assert c_json["removed"] == 2
+    assert c_json["preserved_audited"] == 1
+
+    csv_q_after = api_client.get("/api/v1/cases?source=csv_import", headers={"Authorization": f"Bearer {tok_inv}"}).json()
+    assert csv_q_after["total"] == 1
+    assert csv_q_after["items"][0]["case_id"] == top_case_id

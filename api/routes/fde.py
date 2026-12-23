@@ -148,12 +148,13 @@ def run_fde_feedback_tune(
             "customer_id": cust.customer_id,
             "is_planted_fraud": cust.is_planted_fraud,
         }
-        for cust in db.scalars(select(Customer)).all()
+        for cust in db.scalars(select(Customer).where(Customer.scenario_tag != "csv_import")).all()
     }
+    seeded_reviewed_ids = reviewed_customer_ids & set(customers_eval.keys())
     holdout_metrics = evaluate_holdout_split(
         result["scored_cases"],
         customers_eval,
-        reviewed_customer_ids=reviewed_customer_ids,
+        reviewed_customer_ids=seeded_reviewed_ids,
         alert_threshold=params.medium_threshold,
     )
     eval_note = holdout_metrics["overlap_warning"]

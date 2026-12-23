@@ -79,6 +79,7 @@ def _to_case_summary(case: Case, customer: Customer, account: Account) -> CaseSu
         event_count_48h=case.event_count_48h,
         total_outbound_48h=round(float(case.total_outbound_48h), 2),
         model_version=case.model_version,
+        source_tag="csv_import" if customer.scenario_tag == "csv_import" else "seeded",
         last_decision=case.last_decision,
         last_decision_at=case.last_decision_at,
         updated_at=case.updated_at,
@@ -114,6 +115,7 @@ def _relative_label(evt_time, window_end) -> str:
 def list_cases(
     status: str | None = Query(default=None),
     risk_tier: str | None = Query(default=None),
+    source: str | None = Query(default=None),
     search: str | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -135,6 +137,10 @@ def list_cases(
         filters.append(Case.status == status)
     if risk_tier:
         filters.append(Case.risk_tier == risk_tier)
+    if source == "csv_import":
+        filters.append(Customer.scenario_tag == "csv_import")
+    elif source == "seeded":
+        filters.append(Customer.scenario_tag != "csv_import")
     if search:
         term = f"%{search.strip()}%"
         filters.append(
@@ -181,16 +187,19 @@ def get_case_detail(
         )
 
     case, customer, account = row
-    timeline_start = case.window_start - timedelta(hours=12)
-    events_rows = db.execute(
+    event_query = (
         select(Event, Counterparty.name)
         .outerjoin(Counterparty, Event.counterparty_id == Counterparty.counterparty_id)
-        .where(
-            Event.customer_id == case.customer_id,
+        .where(Event.customer_id == case.customer_id)
+    )
+    if customer.scenario_tag != "csv_import":
+        timeline_start = case.window_start - timedelta(hours=12)
+        event_query = event_query.where(
             Event.event_time >= timeline_start,
             Event.event_time <= case.window_end,
         )
-        .order_by(Event.event_time.asc(), Event.event_id.asc())
+    events_rows = db.execute(
+        event_query.order_by(Event.event_time.asc(), Event.event_id.asc())
     ).all()
 
     timeline = [

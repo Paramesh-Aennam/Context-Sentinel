@@ -3,18 +3,33 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import PlainTextResponse
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
 from api.auth import SentinelAPIError, get_current_user
+from api.database import get_db
 from api.limiter import limiter
-from api.models import User
+from api.models import (
+    Account,
+    AuditLog,
+    Case,
+    Counterparty,
+    Customer,
+    Device,
+    Event,
+    IPAddress,
+    User,
+    utcnow,
+)
 from api.schemas import (
     CaseEventItem,
     CopilotSummary,
@@ -66,6 +81,250 @@ def _relative_label(evt_time: datetime, window_end: datetime) -> str:
     if abs(delta_hrs) < 0.05:
         return "T-0h"
     return f"T-{delta_hrs:.1f}h"
+
+
+def _safe_id(prefix: str, raw: str, max_len: int = 32) -> str:
+    """Ensure DB identifier fits within String(max_len) cleanly without collisions."""
+    clean = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in raw.strip())
+    full = f"{prefix}{clean}"
+    if len(full) <= max_len:
+        return full
+    digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:8]
+    keep = max(4, max_len - len(prefix) - 9)
+    return f"{prefix}{clean[:keep]}_{digest}"
+
+
+def _persist_ingested_cases(
+    db: Session,
+    *,
+    filename: str,
+    detected_format: str,
+    actor: User,
+    customers_clean: dict[str, dict[str, Any]],
+    accounts_by_cust: dict[str, dict[str, Any]],
+    devices_by_id: dict[str, dict[str, Any]],
+    ips_by_id: dict[str, dict[str, Any]],
+    cps_by_id: dict[str, dict[str, Any]],
+    enriched_by_cust: dict[str, list[dict[str, Any]]],
+    beh_cases: dict[str, dict[str, Any]],
+    graph_cases: dict[str, dict[str, Any]],
+    combined: dict[str, dict[str, Any]],
+    scored: dict[str, dict[str, Any]],
+    ingested_items: list[IngestedCaseItem],
+) -> list[str]:
+    """Upsert scored unseen CSV entities, events, and cases into PostgreSQL idempotently."""
+    cid_map: dict[str, str] = {}
+    aid_map: dict[str, str] = {}
+    dev_map: dict[str, str] = {}
+    ip_map: dict[str, str] = {}
+    cp_map: dict[str, str] = {}
+
+    # 1. Devices
+    for raw_dev_id, d in devices_by_id.items():
+        safe_dev_id = _safe_id("", raw_dev_id, 32)
+        dev_map[raw_dev_id] = safe_dev_id
+        fp = _safe_id("FP_", raw_dev_id, 64)
+        existing_dev = db.get(Device, safe_dev_id) or db.scalar(
+            select(Device).where(Device.device_fingerprint == fp)
+        )
+        if existing_dev is not None:
+            dev_map[raw_dev_id] = existing_dev.device_id
+        else:
+            db.add(
+                Device(
+                    device_id=safe_dev_id,
+                    device_fingerprint=fp,
+                    os_type=str(d.get("os_type", "Imported"))[:32],
+                    device_model=str(d.get("device_model", "CSV Device"))[:64],
+                    is_emulator=bool(d.get("is_emulator", False)),
+                )
+            )
+
+    # 2. IPs
+    for raw_ip_id, ip in ips_by_id.items():
+        safe_ip_id = _safe_id("", raw_ip_id, 32)
+        ip_map[raw_ip_id] = safe_ip_id
+        if db.get(IPAddress, safe_ip_id) is None:
+            h = int(hashlib.sha1(raw_ip_id.encode("utf-8")).hexdigest()[:6], 16)
+            db.add(
+                IPAddress(
+                    ip_id=safe_ip_id,
+                    ip_address=f"10.{(h >> 8) % 250}.{h % 250}.1",
+                    country_code=str(ip.get("country_code", "IN"))[:8],
+                    city=str(ip.get("city", "Unknown"))[:64],
+                    asn="AS_CSV_IMPORT",
+                    is_vpn=bool(ip.get("is_vpn", False)),
+                    is_datacenter=bool(ip.get("is_datacenter", False)),
+                )
+            )
+
+    # 3. Counterparties
+    for raw_cp_id, cp in cps_by_id.items():
+        safe_cp_id = _safe_id("", raw_cp_id, 32)
+        cp_map[raw_cp_id] = safe_cp_id
+        if db.get(Counterparty, safe_cp_id) is None:
+            db.add(
+                Counterparty(
+                    counterparty_id=safe_cp_id,
+                    name=str(cp.get("name", raw_cp_id))[:128],
+                    counterparty_type=str(cp.get("counterparty_type", "p2p_beneficiary"))[:32],
+                    country_code=str(cp.get("country_code", "IN"))[:8],
+                    bank_code="CSV_BANK",
+                    is_super_node_candidate=False,
+                )
+            )
+
+    db.flush()
+
+    persisted_case_ids: list[str] = []
+    # 4. Customers, Accounts, Events & Cases
+    for item in ingested_items:
+        raw_cid = item.customer_id
+        safe_cid = _safe_id("", raw_cid, 28)
+        cid_map[raw_cid] = safe_cid
+        case_id = _safe_id("CSV_", safe_cid, 32)
+        persisted_case_ids.append(case_id)
+
+        raw_aid = accounts_by_cust[raw_cid]["account_id"]
+        safe_aid = _safe_id("", raw_aid, 32)
+        aid_map[raw_cid] = safe_aid
+
+        c_meta = customers_clean[raw_cid]
+        hash_num = int(hashlib.sha1(raw_cid.encode("utf-8")).hexdigest()[:8], 16)
+        cust_row = db.get(Customer, safe_cid)
+        if cust_row is None:
+            db.add(
+                Customer(
+                    customer_id=safe_cid,
+                    full_name=f"CSV Subject {raw_cid}"[:128],
+                    email=f"{safe_cid.lower()}@csv-intake.local"[:128],
+                    phone=f"+91-9000{hash_num % 1000000:06d}",
+                    segment=str(c_meta["segment"])[:32],
+                    home_country=str(c_meta.get("home_country", "IN"))[:8],
+                    home_city=str(c_meta.get("home_city", "Unknown"))[:64],
+                    kyc_tier="tier_2",
+                    risk_segment_prior=0.05,
+                    scenario_tag="csv_import",
+                    is_planted_fraud=False,
+                )
+            )
+            db.flush()
+
+        acct_row = db.get(Account, safe_aid)
+        if acct_row is None:
+            tail4 = f"{hash_num % 10000:04d}"
+            db.add(
+                Account(
+                    account_id=safe_aid,
+                    customer_id=safe_cid,
+                    account_number_masked=f"XXXX-XXXX-{tail4}",
+                    account_number_full=f"409000{(hash_num % 1000000):06d}{tail4}",
+                    account_type="savings",
+                    currency="INR",
+                    balance=round(max(25000.0, item.total_outbound_48h * 1.4), 2),
+                    status="active",
+                )
+            )
+            db.flush()
+
+        for e in enriched_by_cust.get(raw_cid, []):
+            safe_evt_id = _safe_id("CE_", f"{safe_cid}:{e['event_id']}", 36)
+            mapped_dev = dev_map.get(e["device_id"]) if e["device_id"] else None
+            mapped_ip = ip_map.get(e["ip_id"]) if e["ip_id"] else None
+            mapped_cp = cp_map.get(e["counterparty_id"]) if e["counterparty_id"] else None
+
+            existing_evt = db.get(Event, safe_evt_id)
+            if existing_evt is None:
+                db.add(
+                    Event(
+                        event_id=safe_evt_id,
+                        customer_id=safe_cid,
+                        account_id=safe_aid,
+                        device_id=mapped_dev,
+                        ip_id=mapped_ip,
+                        counterparty_id=mapped_cp,
+                        event_type=str(e["event_type"])[:32],
+                        amount=float(e["amount"]),
+                        currency=str(e["currency"])[:8],
+                        channel=str(e["channel"])[:24],
+                        country_code=str(e["country_code"])[:8],
+                        city=str(e["city"])[:64],
+                        is_new_device=bool(e.get("pit_is_new_device")),
+                        is_new_ip=bool(e.get("pit_is_new_ip")),
+                        is_new_counterparty=bool(e.get("pit_is_new_counterparty")),
+                        is_vpn=bool(e.get("pit_is_vpn")),
+                        event_time=e["_event_dt"],
+                        observed_at=e["_observed_dt"],
+                        metadata_json=dict(e.get("metadata_json") or {}),
+                        is_fraud_signal_gt=False,
+                    )
+                )
+
+        beh = beh_cases[raw_cid]
+        gr = graph_cases[raw_cid]
+        sc = scored[raw_cid]
+        existing_case = db.get(Case, case_id)
+        # Keep case_id field returned in response aligned with persisted DB case_id
+        item.case_id = case_id
+        item.customer_id = safe_cid
+        item.copilot_summary.case_id = case_id
+
+        if existing_case is None:
+            db.add(
+                Case(
+                    case_id=case_id,
+                    customer_id=safe_cid,
+                    account_id=safe_aid,
+                    window_start=beh["window_start"],
+                    window_end=beh["window_end"],
+                    status="open",
+                    risk_score=sc["risk_score"],
+                    risk_tier=sc["risk_tier"],
+                    rule_score=sc["rule_score"],
+                    behavior_score=sc["behavior_score"],
+                    graph_score=sc["graph_score"],
+                    isolation_score=sc["isolation_score"],
+                    pattern_tags=item.pattern_tags,
+                    top_reasons=sc["top_reasons"],
+                    feature_vector=combined[raw_cid]["features"],
+                    subgraph_json=gr["subgraph_json"],
+                    copilot_summary=item.copilot_summary.model_dump(mode="json"),
+                    model_version="csv_ingest_v1",
+                    event_count_48h=beh["event_count_48h"],
+                    total_outbound_48h=beh["total_outbound_48h"],
+                )
+            )
+        else:
+            existing_case.window_start = beh["window_start"]
+            existing_case.window_end = beh["window_end"]
+            existing_case.risk_score = sc["risk_score"]
+            existing_case.risk_tier = sc["risk_tier"]
+            existing_case.rule_score = sc["rule_score"]
+            existing_case.behavior_score = sc["behavior_score"]
+            existing_case.graph_score = sc["graph_score"]
+            existing_case.isolation_score = sc["isolation_score"]
+            existing_case.pattern_tags = item.pattern_tags
+            existing_case.top_reasons = sc["top_reasons"]
+            existing_case.feature_vector = combined[raw_cid]["features"]
+            existing_case.subgraph_json = gr["subgraph_json"]
+            existing_case.copilot_summary = item.copilot_summary.model_dump(mode="json")
+            existing_case.event_count_48h = beh["event_count_48h"]
+            existing_case.total_outbound_48h = beh["total_outbound_48h"]
+
+    db.add(
+        AuditLog(
+            case_id=None,
+            actor_username=actor.username,
+            actor_role=actor.role,
+            action="CSV_IMPORT",
+            reason=f"Imported {len(persisted_case_ids)} CSV case(s) from '{filename}' into live workbench",
+            after_state={"case_ids": persisted_case_ids[:25], "total_cases": len(persisted_case_ids)},
+            metadata_json={"filename": filename, "detected_format": detected_format},
+            created_at=utcnow(),
+        )
+    )
+    db.commit()
+    return persisted_case_ids
 
 
 def _normalize_csv_rows(csv_text: str) -> tuple[str, list[dict[str, Any]], dict[str, dict[str, Any]]]:
@@ -190,7 +449,14 @@ def _normalize_csv_rows(csv_text: str) -> tuple[str, list[dict[str, Any]], dict[
     return detected_format, rows, gt_labels_by_cid
 
 
-def run_csv_discovery(filename: str, csv_text: str) -> CsvIngestResponse:
+def run_csv_discovery(
+    filename: str,
+    csv_text: str,
+    *,
+    db: Session | None = None,
+    actor: User | None = None,
+    persist: bool = False,
+) -> CsvIngestResponse:
     """Score an unseen CSV ledger cohort using the production behavioral, graph, and ML engines."""
     detected_format, events, gt_labels = _normalize_csv_rows(csv_text)
 
@@ -368,6 +634,26 @@ def run_csv_discovery(filename: str, csv_text: str) -> CsvIngestResponse:
             "flagged_true_positives": flagged_high_med,
         }
 
+    persisted_case_ids: list[str] = []
+    if persist and db is not None and actor is not None:
+        persisted_case_ids = _persist_ingested_cases(
+            db,
+            filename=filename,
+            detected_format=detected_format,
+            actor=actor,
+            customers_clean=customers_clean,
+            accounts_by_cust=accounts_by_cust,
+            devices_by_id=devices_by_id,
+            ips_by_id=ips_by_id,
+            cps_by_id=cps_by_id,
+            enriched_by_cust=enriched_by_cust,
+            beh_cases=beh_cases,
+            graph_cases=graph_cases,
+            combined=combined,
+            scored=scored,
+            ingested_items=ingested_items,
+        )
+
     return CsvIngestResponse(
         filename=filename,
         detected_format=detected_format,
@@ -375,6 +661,8 @@ def run_csv_discovery(filename: str, csv_text: str) -> CsvIngestResponse:
         unique_customers=len(customers_clean),
         delayed_observation_events=delayed_cnt,
         super_nodes_pruned=sorted(pruned_hubs),
+        persisted_to_db=bool(persisted_case_ids),
+        persisted_case_ids=persisted_case_ids,
         cases=ingested_items,
         eval_summary=eval_summary,
     )
@@ -397,9 +685,11 @@ def get_sample_unseen_csv(_user: User = Depends(get_current_user)) -> PlainTextR
 async def ingest_csv_ledger(
     request: Request,
     file: UploadFile = File(...),
-    _user: User = Depends(get_current_user),
+    persist: bool = Query(default=False, description="Persist scored CSV cases into live PostgreSQL queue"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> CsvIngestResponse:
-    """Upload and score an unseen CSV transaction/telemetry ledger in-memory."""
+    """Upload and score an unseen CSV transaction/telemetry ledger (in-memory or persisted to queue)."""
     raw_bytes = await file.read()
     if len(raw_bytes) > MAX_CSV_BYTES:
         raise SentinelAPIError(
@@ -416,4 +706,55 @@ async def ingest_csv_ledger(
             message="CSV file must be UTF-8 encoded.",
         ) from exc
 
-    return run_csv_discovery(file.filename or "uploaded.csv", csv_text)
+    return run_csv_discovery(
+        file.filename or "uploaded.csv",
+        csv_text,
+        db=db,
+        actor=current_user,
+        persist=persist,
+    )
+
+
+@router.delete("/csv-cases")
+def clear_unreviewed_csv_cases(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Remove only unreviewed CSV-imported cases (those with zero audit_logs entries)."""
+    audited_case_ids = {
+        row for row in db.scalars(select(AuditLog.case_id).where(AuditLog.case_id.is_not(None))).all()
+    }
+    csv_customers = db.scalars(select(Customer).where(Customer.scenario_tag == "csv_import")).all()
+    removable_cids: list[str] = []
+    removable_case_ids: list[str] = []
+    preserved = 0
+    for cust in csv_customers:
+        c = cust.case
+        if c is not None and c.case_id in audited_case_ids:
+            preserved += 1
+            continue
+        removable_cids.append(cust.customer_id)
+        if c is not None:
+            removable_case_ids.append(c.case_id)
+
+    if removable_case_ids:
+        db.execute(delete(Case).where(Case.case_id.in_(removable_case_ids)))
+    if removable_cids:
+        db.execute(delete(Event).where(Event.customer_id.in_(removable_cids)))
+        db.execute(delete(Account).where(Account.customer_id.in_(removable_cids)))
+        db.execute(delete(Customer).where(Customer.customer_id.in_(removable_cids)))
+
+    removed = len(removable_cids)
+    db.add(
+        AuditLog(
+            case_id=None,
+            actor_username=current_user.username,
+            actor_role=current_user.role,
+            action="CSV_CLEANUP",
+            reason=f"Cleared {removed} unreviewed CSV-imported customer(s); preserved {preserved} audited case(s)",
+            after_state={"removed": removed, "preserved_audited": preserved},
+            created_at=utcnow(),
+        )
+    )
+    db.commit()
+    return {"removed": removed, "preserved_audited": preserved}
