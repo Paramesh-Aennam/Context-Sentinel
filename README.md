@@ -36,15 +36,36 @@ flowchart LR
 
 ---
 
-## Measured Ablation Results (`K=4`, `outputs/ablation_metrics.json`)
+## Measured Ablation & Scale Benchmark Results
 
-Evaluated across 25 customers (982 chronological events over 14 days, including `CASE_0002` ATO international burst, `CASE_0005–0007` structured shared-device mule ring, and `CASE_0009` benign travel lookalike with verified travel notice):
+### Controlled Demo Cohort (`K=4`, 25 customers / 982 events, `outputs/ablation_metrics.json`)
+
+Includes `CASE_0002` ATO international burst, `CASE_0005–0007` structured shared-device mule ring, and `CASE_0009` benign travel lookalike with verified travel notice:
 
 | Model Variant | Precision@4 | Recall | False-Positive Rate | Notes |
 |---|---:|---:|---:|---|
 | **Static Rules** | `0.25` | `0.25` | `0.3333` | Misses structured `<₹50k` ring; falsely flags travel (`100.0`) & SMEs |
 | **Behavior-Only** | `0.75` | `1.00` | `0.0952` | Catches ATO burst; produces 2 FPs (`CASE_0009` travel & `CASE_0014` phone upgrade) |
 | **Behavior + Graph** | **`1.00`** | **`1.00`** | **`0.0000`** | Ranks all 4 fraud cases (`85.70–99.91`) top 4; travel lookalike scored `13.76` (`Low`) |
+
+### 500-Customer Noisy Stress Benchmark (`K=20`, 500 customers / 16,513 events, `outputs/scale_benchmark.json`)
+
+Reproducible via `python scripts/benchmark_scale.py` (`seed=777`, including benign corporate NAT/utility hubs, forgotten travel notices, stealth fraud, and phone upgrades):
+
+| Model Variant | Precision@20 | Recall | FPR | PR-AUC | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| **Static Rules** | `0.50` | `0.40` | `0.2000` | `0.2405` | `0.5926` |
+| **Behavior-Only** | `0.85` | `0.96` | `0.0211` | `0.9065` | `0.9939` |
+| **Behavior + Graph** | **`1.00`** | **`0.92`** | **`0.0000`** | **`0.9878`** | **`0.9992`** |
+
+---
+
+## Unseen CSV Intake, Timeline Replay & Holdout Validation
+
+- **Unseen CSV Ingestion (`POST /api/v1/ingest/csv`):** Click **CSV Intake** in the top navigation bar (or call the API directly) to score arbitrary canonical Context Sentinel CSVs or IBM AML `HI-Small` ledgers (`Is Laundering` column stripped before scoring) completely in-memory without mutating PostgreSQL.
+- **Observation Time Replay (`observed_at`):** Both Pane 3 (`TimelineGraphPane.tsx`) and the CSV Intake modal provide an interactive replay slider separating real-world `event_time` from delayed bank/partner `observed_at` arrival.
+- **Holdout Split Governance (`POST /api/v1/fde/tune`):** When tuning weights/thresholds from `Confirm`/`Dismiss` analyst feedback, the engine also evaluates `holdout_metrics` strictly on unreviewed cases to prevent evaluation leakage.
+- **Architecture Diagrams & Pitch Script:** See [docs/system-architecture.svg](docs/system-architecture.svg), [docs/system-architecture.jpg](docs/system-architecture.jpg), and [docs/ARCHITECTURE_WALKTHROUGH.md](docs/ARCHITECTURE_WALKTHROUGH.md).
 
 ---
 
@@ -117,13 +138,19 @@ context-sentinel/
 ├── alembic.ini & alembic/     # Schema migrations + audit_logs trigger
 ├── requirements.txt           # Python 3.11+ dependencies
 ├── .env.example               # Environment configuration template
-├── docs/CONTRACTS.md          # Frozen schemas, REST routes, error envelope & RBAC
-├── data/generate_data.py      # Deterministic synthetic dataset generator (seed=42)
+├── docs/
+│   ├── CONTRACTS.md           # Frozen schemas, REST routes, error envelope & RBAC
+│   ├── PROJECT_STATUS.md      # Reconciled engineering verification status
+│   ├── ARCHITECTURE_WALKTHROUGH.md # 2-min demo script, 30s pitch & judge Q&A
+│   └── system-architecture.{jpg,svg}
+├── data/
+│   ├── generate_data.py       # Deterministic synthetic dataset generator (seed=42)
+│   └── sample_unseen_ledger.csv # Sample canonical unseen ledger w/ delayed observed_at
 ├── engine/
 │   ├── behavior_features.py   # Point-in-time Median+MAD baselines & 48h aggregation
 │   ├── graph_features.py      # NetworkX entity graph, super-node filter & subgraphs
 │   ├── score_explain.py       # Static rules, IsolationForest, LightGBM & SHAP reasons
-│   ├── evaluate_ablation.py   # Static Rules vs. Behavior-Only vs. Behavior+Graph metrics
+│   ├── evaluate_ablation.py   # Static Rules vs. Behavior-Only vs. Behavior+Graph + holdout
 │   └── copilot_summary.py     # Read-only grounded narrative + template fallback
 ├── api/
 │   ├── main.py                # FastAPI app, CORS, SlowAPI rate limiter, logging
@@ -132,11 +159,14 @@ context-sentinel/
 │   ├── schemas.py             # Pydantic v2 models & error envelope
 │   ├── auth.py                # PyJWT auth, bcrypt hashing & RBAC dependencies
 │   ├── limiter.py             # SlowAPI limiter configuration
-│   └── routes/                # cases.py, audit.py, fde.py
+│   └── routes/                # cases.py, audit.py, fde.py, ingest.py
 ├── scripts/
 │   ├── seed_db.py             # Idempotent DB seeder (entities + 3 demo RBAC users)
-│   └── run_pipeline.py        # End-to-end feature -> graph -> ML/SHAP -> DB loader
+│   ├── run_pipeline.py        # End-to-end feature -> graph -> ML/SHAP -> DB loader
+│   └── benchmark_scale.py     # 500-customer / 16.5k-event stress benchmark
 ├── ui/                        # React 18 + TypeScript + Vite + Tailwind CSS workbench
-├── tests/                     # Pytest unit, RBAC, immutability & concurrency suite
-└── outputs/ablation_metrics.json
+├── tests/                     # Pytest unit, RBAC, immutability, concurrency & upgrade tests
+└── outputs/
+    ├── ablation_metrics.json
+    └── scale_benchmark.json
 ```

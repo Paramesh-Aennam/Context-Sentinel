@@ -1,8 +1,8 @@
 # Context Sentinel — Current Project Status
 
-**Assessed:** 2026-12-22  
+**Assessed:** 2026-12-23  
 **Scope:** Current repository source and configuration, checked-in documentation, and local validation.  
-**Status:** Working implementation; not a claim of production readiness.
+**Status:** Working implementation; verified local demo & automated suite (not a claim of internet-facing production hardening).
 
 This document records what is present in the repository now. The frozen contract remains in [CONTRACTS.md](./CONTRACTS.md); verified differences from it are listed below rather than silently changing that contract.
 
@@ -14,18 +14,19 @@ This document records what is present in the repository now. The frozen contract
 - SQLAlchemy models and an Alembic migration for users, customers, accounts, devices, IPs, counterparties, flagged entities, events, cases, audit logs, and model runs. The migration installs append-only audit triggers for PostgreSQL and SQLite in [api/models.py](../api/models.py) and [alembic/versions/0001_initial_schema.py](../alembic/versions/0001_initial_schema.py).
 - Deterministic synthetic data generation, database seeding, and a feature-to-score pipeline in [data/generate_data.py](../data/generate_data.py), [scripts/seed_db.py](../scripts/seed_db.py), and [scripts/run_pipeline.py](../scripts/run_pipeline.py).
 - Chronological behavioral features, entity-graph features, scoring/SHAP reasons, ablation evaluation, and deterministic evidence-grounded copilot summaries in [engine/](../engine/).
-- Case decisions, PII reveal, audit-log queries, ablation metrics, and risk-lead FDE tuning routes. See the [active API routes](#active-api-routes).
+- Case decisions, PII reveal, audit-log queries, ablation metrics, risk-lead FDE tuning (with holdout split evaluation), and in-memory unseen CSV ingestion (`GET /api/v1/ingest/sample-csv`, `POST /api/v1/ingest/csv`). See the [active API routes](#active-api-routes).
 
 ### Frontend and automation
 
-- React/TypeScript/Vite investigation workbench and typed API client in [ui/src/](../ui/src/).
+- React/TypeScript/Vite investigation workbench (including `observed_at` observation-time replay slider and CSV Intake modal) and typed API client in [ui/src/](../ui/src/).
+- Reproducible 500-customer stress benchmark in [scripts/benchmark_scale.py](../scripts/benchmark_scale.py) (`outputs/scale_benchmark.json`) alongside system architecture diagrams and walkthrough in [docs/ARCHITECTURE_WALKTHROUGH.md](./ARCHITECTURE_WALKTHROUGH.md).
 - GitHub Actions CI for backend tests and frontend lint/build, CodeQL analysis, and weekly Dependabot updates for pip, npm, and GitHub Actions in [.github/](../.github/).
 
 ### Verification run for this status
 
-- `python -m pytest -q`: **12 passed**. Pytest uses isolated SQLite databases through [tests/conftest.py](../tests/conftest.py).
-- `npm run lint` and `npm run build` in `ui/`: **passed**. Vite reports a non-blocking warning that the main minified JavaScript chunk is larger than 500 kB.
-- The PostgreSQL clean-start path was **not verified in this assessment** because Docker is unavailable in the current environment. The documented PostgreSQL path is still the intended application setup.
+- `.venv/bin/python -m pytest -v`: **18 passed** (isolated SQLite databases via [tests/conftest.py](../tests/conftest.py)).
+- `npm run lint` and `npm run build` in `ui/`: **passed** with zero chunk-size warnings (`manualChunks` splits React, icons, chart dependencies, and Recharts cleanly below 500 kB).
+- Local PostgreSQL 16 (`docker-compose.yml`, port `5434` in local `.env`) and live FastAPI + Vite dev servers were exercised locally.
 
 ## In Progress / Partial
 
@@ -35,17 +36,15 @@ This document records what is present in the repository now. The frozen contract
 - **Dependency Review:** The workflow was removed after GitHub reported that Dependency Review is unsupported while this repository's Dependency Graph is disabled. Enable Dependency Graph under repository Settings → Security → Code security and analysis, then restore the review workflow if this PR gate is desired.
 - **Browser end-to-end verification:** The UI compiles and lints, but a full browser walkthrough was not rerun for this assessment.
 
-### Differences to reconcile with the frozen contract
+### Reconciled Contract Items (Resolved 2026-12-23)
 
-The following are observations from the current code, not edits to [CONTRACTS.md](./CONTRACTS.md):
+All five previously observed differences have been reconciled and verified by automated tests:
 
-1. **Audit idempotency uniqueness:** The contract describes a unique `(case_id, idempotency_key)` pair. The model and migration instead define a unique, non-null `idempotency_key` across the whole `audit_logs` table (`api/models.py`, `alembic/versions/0001_initial_schema.py`).
-2. **Omitted idempotency header:** The contract says a fallback key is generated when `Idempotency-Key` is omitted. `submit_case_decision` leaves the key as `None`; no fallback is generated (`api/routes/cases.py`).
-3. **Audit-log filter:** `GET /api/v1/audit-logs` also accepts `actor_username`, which is not listed among that route's contract query parameters (`api/routes/audit.py`).
-4. **Unknown-route error shape:** The app's registered `HTTPException` handler does not format an unmatched route's Starlette 404. A local `TestClient` request to `/not-a-route` returned `404 {"detail":"Not Found"}`, not the documented error envelope.
-5. **Customer identifiers in default responses:** Case summaries include the raw `customer_id`, and PII-reveal audit `after_state` records it. This conflicts with a broad reading of the contract's “PII always masked” statement, though names, email addresses, and phone numbers are masked in the case summary (`api/routes/cases.py`, `api/schemas.py`).
-
-These items need a product decision before changing the frozen contract or implementation.
+1. **Audit idempotency uniqueness:** [CONTRACTS.md](./CONTRACTS.md) now documents the global partial unique index `uq_audit_logs_idempotency_key` (`WHERE idempotency_key IS NOT NULL`).
+2. **Omitted idempotency header:** [CONTRACTS.md](./CONTRACTS.md) now reflects that omitted `Idempotency-Key` headers store `null` while the UI always supplies UUIDv4 keys.
+3. **Audit-log filter:** [CONTRACTS.md](./CONTRACTS.md) documents the `actor_username` query filter on `GET /api/v1/audit-logs`.
+4. **Unknown-route error shape:** [api/main.py](../api/main.py) registers a `StarletteHTTPException` handler so unmatched `/not-a-route` 404s and 405s return the standard `{"error": {"code", "message", "details"}}` envelope.
+5. **Customer identifiers in default responses:** [CONTRACTS.md](./CONTRACTS.md) specifies that synthetic `CUST_xxxx` system IDs remain visible for graph correlation while personal PII (`full_name`, `email`, `phone`, `account_number_full`) is masked by default.
 
 ## Planned / Follow-up
 
@@ -66,9 +65,11 @@ These items need a product decision before changing the frozen contract or imple
 | `POST` | `/api/v1/cases/{case_id}/decision` | Authenticated disposition; accepts an optional `Idempotency-Key` header |
 | `GET` | `/api/v1/audit-logs` | Paginated audit history; filters: `case_id`, `action`, `actor_username`, `limit`, `offset` |
 | `GET` | `/api/v1/metrics/ablation` | Ablation metrics and model-run history |
-| `POST` | `/api/v1/fde/tune` | Risk-lead only; records a versioned tuning run and audit event |
+| `POST` | `/api/v1/fde/tune` | Risk-lead only; records versioned tuning run, holdout split metrics, and audit event |
+| `GET` | `/api/v1/ingest/sample-csv` | Authenticated; returns built-in unseen sample ledger CSV |
+| `POST` | `/api/v1/ingest/csv` | Authenticated (`20/min`); scores canonical or IBM AML HI-Small CSV in-memory |
 
-Routes are registered in [api/main.py](../api/main.py) and implemented in [api/routes/cases.py](../api/routes/cases.py), [api/routes/audit.py](../api/routes/audit.py), and [api/routes/fde.py](../api/routes/fde.py).
+Routes are registered in [api/main.py](../api/main.py) and implemented in [api/routes/cases.py](../api/routes/cases.py), [api/routes/audit.py](../api/routes/audit.py), [api/routes/fde.py](../api/routes/fde.py), and [api/routes/ingest.py](../api/routes/ingest.py).
 
 ## Current Repository Structure
 

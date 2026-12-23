@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1040" width="1920" height="1040">
+  <defs>
+    <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1" fill="#CBD5E1" opacity="0.45"/>
+    </pattern>
+    <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F766E"/>
+    </marker>
+    <marker id="arrowIndigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4338CA"/>
+    </marker>
+    <style>
+      .h1 { font: 700 26px -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; fill: #0F172A; }
+      .h2 { font: 500 13.5px -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; fill: #334155; }
+      .h3 { font: 400 12px -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; fill: #64748B; }
+      .layerTitle { font: 700 12.5px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; letter-spacing: 0.7px; }
+      .cardTitle { font: 700 13.5px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; fill: #0F172A; }
+      .subTitle { font: 700 12px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; fill: #0F172A; }
+      .body { font: 400 11.2px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; fill: #334155; }
+      .bodyBold { font: 600 11.2px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; fill: #0F172A; }
+      .mono { font: 500 10.5px ui-monospace, 'SF Mono', Menlo, monospace; fill: #0F172A; }
+      .monoTeal { font: 600 10.5px ui-monospace, 'SF Mono', Menlo, monospace; fill: #0F766E; }
+      .monoIndigo { font: 600 10.5px ui-monospace, 'SF Mono', Menlo, monospace; fill: #4338CA; }
+      .pillText { font: 600 10.5px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+    </style>
+  </defs>
+
+  <!-- Crisp Light Blueprint Background -->
+  <rect width="1920" height="1040" fill="#F8FAFC"/>
+  <rect width="1920" height="1040" fill="url(#dotGrid)"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="h1">Context Sentinel — Behavioral Fraud Intelligence: System Architecture</text>
+  <text x="36" y="66" class="h2">Advisory-Only Point-in-Time Behavioral + Entity-Graph Investigation Workbench &amp; Unseen CSV Discovery</text>
+  <text x="36" y="86" class="h3">Architecture Blueprint — Virtusa Jatayu S6 (Team Mark33) · PostgreSQL 16 + FastAPI RBAC + LightGBM/SHAP + React 18 UI</text>
+
+  <!-- ===================================================================== -->
+  <!-- LAYER 1: DATA INPUTS & BOUNDARY                                       -->
+  <!-- ===================================================================== -->
+  <rect x="36" y="106" width="310" height="798" rx="10" fill="#FFFDF5" stroke="#D97706" stroke-width="1.6"/>
+  <path d="M 36 116 Q 36 106 46 106 L 336 106 Q 346 106 346 116 L 346 144 L 36 144 Z" fill="#FEF3C7"/>
+  <line x1="36" y1="144" x2="346" y2="144" stroke="#F59E0B" stroke-width="1"/>
+  <text x="191" y="130" text-anchor="middle" class="layerTitle" fill="#92400E">LAYER 1 — DATA INPUTS &amp; BOUNDARY</text>
+
+  <!-- Card 1: Synthetic Scenarios -->
+  <rect x="52" y="160" width="278" height="222" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.3"/>
+  <text x="66" y="184" class="cardTitle">Synthetic Cohort (25 Customers)</text>
+  <text x="66" y="206" class="body">• ATO Intl Burst (CASE_0002)</text>
+  <text x="66" y="226" class="body">• Shared-Device Ring (CASE_0005–0007)</text>
+  <text x="66" y="246" class="body">• Benign London Traveler (CASE_0009)</text>
+  <text x="66" y="266" class="body">• Phone Upgrade &amp; Cold-Start (&lt;3 tx)</text>
+  <text x="66" y="286" class="body">• 982 events across 14 days (event+obs)</text>
+  <text x="66" y="306" class="bodyBold" fill="#B45309">• Separate ground-truth labels (eval only)</text>
+  <rect x="66" y="328" width="250" height="34" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="191" y="349" text-anchor="middle" class="mono">data/generate_data.py (seed=42)</text>
+
+  <!-- Visibility & Intake Boundary Container -->
+  <rect x="52" y="398" width="278" height="490" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="191" y="420" text-anchor="middle" class="subTitle" fill="#92400E">Data Isolation &amp; CSV Intake Boundary</text>
+  <text x="191" y="436" text-anchor="middle" font-size="10.2" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#B45309">(Manual CSV / Synthetic Only · No Core API)</text>
+
+  <!-- Card 2: Unseen CSV Intake -->
+  <rect x="64" y="452" width="254" height="222" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="78" y="474" class="cardTitle">Unseen CSV Ledger Intake</text>
+  <text x="78" y="492" class="monoTeal">POST /api/v1/ingest/csv</text>
+  <text x="78" y="514" class="body">• Canonical CSV or IBM HI-Small CSV</text>
+  <text x="78" y="534" class="body">• Strips Is Laundering before scoring</text>
+  <text x="78" y="554" class="body">• Offset-aware event_time &amp; observed_at</text>
+  <text x="78" y="574" class="body">• Max 5,000 rows / 8 MB (In-memory)</text>
+  <text x="78" y="594" class="body">• Injects +35m delayed ATM cashout demo</text>
+  <rect x="78" y="616" width="226" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="191" y="638" text-anchor="middle" class="mono">data/sample_unseen_ledger.csv</text>
+
+  <!-- Card 3: Scale Benchmark Cohort -->
+  <rect x="64" y="690" width="254" height="184" rx="7" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  <text x="78" y="712" class="cardTitle">Scale Stress Cohort (Noisy)</text>
+  <text x="78" y="730" class="monoIndigo">seed=777 · 500 Accounts / 16,513 Evts</text>
+  <text x="78" y="752" class="body">• Shared NAT/utility hubs (&gt;15 degree)</text>
+  <text x="78" y="772" class="body">• Forgot-notice travelers &amp; SMEs</text>
+  <text x="78" y="792" class="body">• 4 mule rings + stealth low-vel fraud</text>
+  <rect x="78" y="814" width="226" height="36" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="191" y="836" text-anchor="middle" class="mono">scripts/benchmark_scale.py</text>
+
+  <!-- ===================================================================== -->
+  <!-- LAYER 2: PROCESSING, GRAPH & GOVERNANCE ENGINE                        -->
+  <!-- ===================================================================== -->
+  <rect x="396" y="106" width="616" height="798" rx="10" fill="#F3FBF8" stroke="#0D9488" stroke-width="1.6"/>
+  <path d="M 396 116 Q 396 106 406 106 L 1002 106 Q 1012 106 1012 116 L 1012 144 L 396 144 Z" fill="#CCFBF1"/>
+  <line x1="396" y1="144" x2="1012" y2="144" stroke="#14B8A6" stroke-width="1"/>
+  <text x="704" y="130" text-anchor="middle" class="layerTitle" fill="#115E59">LAYER 2 — BEHAVIORAL, GRAPH &amp; GOVERNANCE ENGINE</text>
+
+  <!-- Path A: Core Intelligence Engine -->
+  <rect x="414" y="160" width="580" height="338" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.3"/>
+  <text x="430" y="184" class="cardTitle">Path A: Behavioral, Graph, ML &amp; Copilot Pipeline (Python — engine/)</text>
+  <rect x="430" y="196" width="548" height="28" rx="6" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+  <text x="704" y="214" text-anchor="middle" class="monoTeal">Point-in-Time Features + Super-Node Filtering + Calibrated LightGBM/SHAP + Score-Locked Copilot</text>
+
+  <!-- 4 Cards across Path A (x: 430, 569, 708, 847; w=129) -->
+  <!-- A1 -->
+  <rect x="430" y="238" width="129" height="242" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="494" y="260" text-anchor="middle" class="subTitle">1. Behavior</text>
+  <rect x="440" y="270" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="494" y="285" text-anchor="middle" class="monoTeal">behavior_features</text>
+  <text x="440" y="314" class="body">Strict event_time</text>
+  <text x="440" y="330" class="body">(zero lookahead)</text>
+  <text x="440" y="356" class="body">Median + MAD</text>
+  <text x="440" y="372" class="body">(1.4826 × MAD)</text>
+  <text x="440" y="398" class="body">Cold-start prior</text>
+  <text x="440" y="414" class="body">if prior tx &lt; 3</text>
+  <text x="440" y="440" class="body">Travel &amp; new-dev</text>
+  <text x="440" y="456" class="body">48h window agg</text>
+
+  <!-- A2 -->
+  <rect x="569" y="238" width="129" height="242" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="633" y="260" text-anchor="middle" class="subTitle">2. Entity Graph</text>
+  <rect x="579" y="270" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="633" y="285" text-anchor="middle" class="monoTeal">graph_features</text>
+  <text x="579" y="314" class="body">NetworkX bipartite</text>
+  <text x="579" y="330" class="body">Cust↔Dev↔IP↔CP</text>
+  <text x="579" y="356" class="bodyBold" fill="#0F766E">Super-node filter</text>
+  <text x="579" y="372" class="body">prunes deg &gt; 15</text>
+  <text x="579" y="398" class="body">Shared ring hops</text>
+  <text x="579" y="414" class="body">&amp; flagged peers</text>
+  <text x="579" y="440" class="body">Outputs subgraph</text>
+  <text x="579" y="456" class="body">JSON + hubs list</text>
+
+  <!-- A3 -->
+  <rect x="708" y="238" width="129" height="242" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="772" y="260" text-anchor="middle" class="subTitle">3. ML &amp; SHAP</text>
+  <rect x="718" y="270" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="772" y="285" text-anchor="middle" class="monoTeal">score_explain</text>
+  <text x="718" y="314" class="body">IsolationForest +</text>
+  <text x="718" y="330" class="body">LightGBM classifier</text>
+  <text x="718" y="356" class="body">seed=101 prior train</text>
+  <text x="718" y="372" class="body">(no target leak)</text>
+  <text x="718" y="398" class="body">Calibrated 0–100</text>
+  <text x="718" y="414" class="body">High/Med/Low tier</text>
+  <text x="718" y="440" class="body">SHAP TreeExplainer</text>
+  <text x="718" y="456" class="body">top reason codes</text>
+
+  <!-- A4 -->
+  <rect x="847" y="238" width="129" height="242" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="911" y="260" text-anchor="middle" class="subTitle">4. Copilot Brief</text>
+  <rect x="857" y="270" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="911" y="285" text-anchor="middle" class="monoTeal">copilot_summary</text>
+  <text x="857" y="314" class="body">Strictly read-only</text>
+  <text x="857" y="330" class="body">narrative brief</text>
+  <text x="857" y="356" class="body">LLM_PROVIDER=none</text>
+  <text x="857" y="372" class="body">template default</text>
+  <text x="857" y="398" class="body">Optional masked</text>
+  <text x="857" y="414" class="body">OpenAI adapter</text>
+  <text x="857" y="440" class="bodyBold" fill="#B45309">Post-validated</text>
+  <text x="857" y="456" class="body">score lock guard</text>
+
+  <!-- Dashed Middle Boundary Pill -->
+  <line x1="414" y1="523" x2="994" y2="523" stroke="#94A3B8" stroke-width="1.1" stroke-dasharray="5 4"/>
+  <rect x="520" y="510" width="368" height="26" rx="13" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1"/>
+  <text x="704" y="527" text-anchor="middle" class="pillText" fill="#475569">Frozen API Contract · Score vs. Narrative Separation (CONTRACTS.md)</text>
+
+  <!-- Path B: FastAPI Governance & RBAC Layer -->
+  <rect x="414" y="548" width="580" height="340" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.3"/>
+  <text x="430" y="572" class="cardTitle">Path B: FastAPI RBAC, PII Guard, Dispositions &amp; CSV Discovery (api/)</text>
+  <rect x="430" y="584" width="548" height="28" rx="6" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+  <text x="704" y="602" text-anchor="middle" class="monoTeal">PyJWT + bcrypt RBAC · SlowAPI Rate Limiter · Standardized Error Envelope · CORS</text>
+
+  <!-- B1 -->
+  <rect x="430" y="626" width="129" height="244" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="494" y="648" text-anchor="middle" class="subTitle">Auth &amp; Errors</text>
+  <rect x="440" y="658" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="494" y="673" text-anchor="middle" class="monoTeal">auth.py / main.py</text>
+  <text x="440" y="702" class="body">POST /auth/login</text>
+  <text x="440" y="718" class="body">PyJWT + bcrypt</text>
+  <text x="440" y="744" class="body">Roles: analyst,</text>
+  <text x="440" y="760" class="body">investigator, lead</text>
+  <text x="440" y="786" class="body">SlowAPI throttles</text>
+  <text x="440" y="802" class="body">Std JSON error</text>
+  <text x="440" y="828" class="body">(incl. 404/405/422)</text>
+
+  <!-- B2 -->
+  <rect x="569" y="626" width="129" height="244" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="633" y="648" text-anchor="middle" class="subTitle">PII &amp; Queue</text>
+  <rect x="579" y="658" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="633" y="673" text-anchor="middle" class="monoTeal">routes/cases.py</text>
+  <text x="579" y="702" class="body">GET /cases ranked</text>
+  <text x="579" y="718" class="body">by risk_score DESC</text>
+  <text x="579" y="744" class="body">Default PII masked</text>
+  <text x="579" y="760" class="body">(A*** / +91-XX...)</text>
+  <text x="579" y="786" class="body">POST /reveal-pii</text>
+  <text x="579" y="802" class="body">investigator/lead</text>
+  <text x="579" y="828" class="body">(403 for analyst)</text>
+  <text x="579" y="844" class="body">+ PII_REVEAL audit</text>
+
+  <!-- B3 -->
+  <rect x="708" y="626" width="129" height="244" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="772" y="648" text-anchor="middle" class="subTitle">Atomic Decision</text>
+  <rect x="718" y="658" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="772" y="673" text-anchor="middle" class="monoTeal">routes/cases.py</text>
+  <text x="718" y="702" class="body">POST /decision</text>
+  <text x="718" y="718" class="body">Confirm / Escalate</text>
+  <text x="718" y="734" class="body">Dismiss / NeedInfo</text>
+  <text x="718" y="760" class="bodyBold" fill="#0F766E">SELECT FOR UPDATE</text>
+  <text x="718" y="776" class="body">row lock + TX</text>
+  <text x="718" y="802" class="body">Idempotency-Key</text>
+  <text x="718" y="818" class="body">(409 on conflict)</text>
+  <text x="718" y="844" class="body">Appends audit row</text>
+
+  <!-- B4 -->
+  <rect x="847" y="626" width="129" height="244" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="911" y="648" text-anchor="middle" class="subTitle">FDE &amp; Ingest</text>
+  <rect x="857" y="658" width="109" height="22" rx="4" fill="#CCFBF1"/>
+  <text x="911" y="673" text-anchor="middle" class="monoTeal">fde.py / ingest.py</text>
+  <text x="857" y="702" class="body">POST /fde/tune</text>
+  <text x="857" y="718" class="body">(risk_lead only)</text>
+  <text x="857" y="744" class="body">Reweights rules &amp;</text>
+  <text x="857" y="760" class="body">logs ModelRun</text>
+  <text x="857" y="786" class="bodyBold" fill="#4338CA">Holdout Metrics</text>
+  <text x="857" y="802" class="body">excludes reviewed</text>
+  <text x="857" y="828" class="body">POST /ingest/csv</text>
+  <text x="857" y="844" class="body">20/min in-memory</text>
+
+  <!-- ===================================================================== -->
+  <!-- LAYER 3: STORAGE, AUDIT & IN-MEMORY SANDBOX                           -->
+  <!-- ===================================================================== -->
+  <rect x="1062" y="106" width="318" height="798" rx="10" fill="#F5F7FF" stroke="#6366F1" stroke-width="1.6"/>
+  <path d="M 1062 116 Q 1062 106 1072 106 L 1370 106 Q 1380 106 1380 116 L 1380 144 L 1062 144 Z" fill="#E0E7FF"/>
+  <line x1="1062" y1="144" x2="1380" y2="144" stroke="#6366F1" stroke-width="1"/>
+  <text x="1221" y="130" text-anchor="middle" class="layerTitle" fill="#3730A3">LAYER 3 — PERSISTENCE &amp; AUDIT STORE</text>
+
+  <!-- PostgreSQL Stack Container -->
+  <rect x="1078" y="160" width="286" height="516" rx="8" fill="#FFFFFF" stroke="#818CF8" stroke-width="1.3"/>
+  <text x="1094" y="184" class="cardTitle">PostgreSQL 16 (Docker Stack)</text>
+  <text x="1094" y="202" class="monoIndigo">postgres:16-alpine · Alembic 0001</text>
+
+  <!-- Sub-card: Core Tables -->
+  <rect x="1094" y="218" width="254" height="222" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1108" y="240" class="cardTitle">Operational &amp; Scoring Tables</text>
+  <text x="1108" y="262" class="mono">users · customers · accounts</text>
+  <text x="1108" y="280" class="mono">devices · ips · counterparties</text>
+  <text x="1108" y="298" class="mono">flagged_entities</text>
+  <text x="1108" y="324" class="bodyBold">events:</text>
+  <text x="1108" y="340" class="body">Stores event_time &amp; observed_at</text>
+  <text x="1108" y="366" class="bodyBold">cases (SELECT FOR UPDATE):</text>
+  <text x="1108" y="382" class="body">risk_score, tier, top_reasons,</text>
+  <text x="1108" y="398" class="body">feature_vector, subgraph_json,</text>
+  <text x="1108" y="414" class="body">copilot_summary, status</text>
+
+  <!-- Sub-card: Immutable Audit -->
+  <rect x="1094" y="454" width="254" height="206" rx="7" fill="#EEF2FF" stroke="#818CF8" stroke-width="1.2"/>
+  <text x="1108" y="476" class="cardTitle" fill="#312E81">Append-Only Audit &amp; Runs</text>
+  <text x="1108" y="496" class="monoIndigo">DB BEFORE UPDATE/DELETE Trigger:</text>
+  <text x="1108" y="514" class="mono">trg_audit_logs_immutable</text>
+  <text x="1108" y="538" class="body">• Raises exception on UPDATE/DELETE</text>
+  <text x="1108" y="556" class="body">• Unique non-null idempotency_key</text>
+  <text x="1108" y="574" class="body">• Logs PII_REVEAL, DECISION_*, TUNE</text>
+  <text x="1108" y="598" class="bodyBold" fill="#312E81">model_runs table:</text>
+  <text x="1108" y="616" class="body">• Tracks v1.0.0 -&gt; v1.0.1 params,</text>
+  <text x="1108" y="632" class="body">  ablation &amp; holdout validation JSON</text>
+
+  <!-- Card: Ephemeral CSV Discovery -->
+  <rect x="1078" y="690" width="286" height="198" rx="8" fill="#FFFFFF" stroke="#5EEAD4" stroke-width="1.3"/>
+  <text x="1094" y="714" class="cardTitle">In-Memory CSV Sandbox</text>
+  <text x="1094" y="732" class="monoTeal">api/routes/ingest.py · Zero DB Writes</text>
+  <text x="1094" y="756" class="body">• Parses unseen Canonical / IBM CSV</text>
+  <text x="1094" y="776" class="body">• Runs full Layer 2 Path A live</text>
+  <text x="1094" y="796" class="body">• Counts delayed observed_at arrivals</text>
+  <text x="1094" y="816" class="body">• Computes optional post-hoc eval</text>
+  <text x="1094" y="836" class="bodyBold" fill="#0F766E">• Keeps 25-case Postgres DB untouched</text>
+
+  <!-- ===================================================================== -->
+  <!-- LAYER 4: INVESTIGATOR UI, ANALYST & BENCHMARK SUITE                   -->
+  <!-- ===================================================================== -->
+  <rect x="1430" y="106" width="454" height="798" rx="10" fill="#F8FAFC" stroke="#1E293B" stroke-width="1.6"/>
+  <path d="M 1430 116 Q 1430 106 1440 106 L 1874 106 Q 1884 106 1884 116 L 1884 144 L 1430 144 Z" fill="#0F172A"/>
+  <text x="1657" y="130" text-anchor="middle" class="layerTitle" fill="#F8FAFC">LAYER 4 — INVESTIGATOR UI &amp; BENCHMARKS</text>
+
+  <!-- React 18 UI Card -->
+  <rect x="1446" y="160" width="262" height="516" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
+  <text x="1462" y="184" class="cardTitle">React 18 + TypeScript UI</text>
+  <text x="1462" y="202" class="body">Vite + Tailwind · Recharts Split (&lt;500 kB)</text>
+
+  <!-- 4-Pane Workbench Box -->
+  <rect x="1460" y="218" width="234" height="236" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1474" y="240" class="cardTitle">4-Pane Workbench (/)</text>
+  <!-- 6 clean pills in 2x3 -->
+  <rect x="1470" y="254" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1522" y="275" text-anchor="middle" font-size="10.2" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0F172A">Prioritized Queue</text>
+  <rect x="1580" y="254" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1632" y="275" text-anchor="middle" font-size="10.2" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0F172A">SHAP &amp; Copilot</text>
+
+  <rect x="1470" y="298" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#0EA5E9"/>
+  <text x="1522" y="319" text-anchor="middle" font-size="10.2" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0369A1">Draggable Graph</text>
+  <rect x="1580" y="298" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#0EA5E9"/>
+  <text x="1632" y="319" text-anchor="middle" font-size="9.8" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0369A1">observed_at Replay</text>
+
+  <rect x="1470" y="342" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1522" y="363" text-anchor="middle" font-size="10.2" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0F172A">Reveal PII Guard</text>
+  <rect x="1580" y="342" width="104" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1632" y="363" text-anchor="middle" font-size="10.2" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0F172A">Audit Trail Feed</text>
+
+  <text x="1474" y="400" class="body">• Drag/pan/expand Entity Graph nodes</text>
+  <text x="1474" y="418" class="body">• Scrub delayed partner telemetry</text>
+  <text x="1474" y="436" class="body">• Rule FP Avoided tag on lookalikes</text>
+
+  <!-- Modals Sub-box -->
+  <rect x="1460" y="468" width="234" height="192" rx="7" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="1474" y="490" class="cardTitle">Intake &amp; Governance Views</text>
+
+  <rect x="1474" y="504" width="100" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1524" y="525" text-anchor="middle" class="bodyBold">CSV Intake Modal</text>
+  <rect x="1582" y="504" width="100" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1632" y="525" text-anchor="middle" class="bodyBold">1-Click Sample</text>
+
+  <rect x="1474" y="548" width="100" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1524" y="569" text-anchor="middle" class="bodyBold">Ablation Chart</text>
+  <rect x="1582" y="548" width="100" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1632" y="569" text-anchor="middle" class="bodyBold">FDE Holdout Tune</text>
+
+  <text x="1474" y="606" class="body">• Canonical &amp; IBM HI-Small upload</text>
+  <text x="1474" y="624" class="body">• Recharts Precision@K comparison</text>
+  <text x="1474" y="642" class="body">• Role-gated FDE weight re-tuning</text>
+
+  <!-- Human Analyst Boundary Box -->
+  <rect x="1720" y="160" width="148" height="516" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.3"/>
+  <circle cx="1794" cy="306" r="24" fill="#334155"/>
+  <circle cx="1794" cy="298" r="8" fill="#F8FAFC"/>
+  <path d="M 1780 321 Q 1794 310 1808 321" fill="#F8FAFC"/>
+  <text x="1794" y="358" text-anchor="middle" class="cardTitle">Human Analyst</text>
+  <text x="1794" y="376" text-anchor="middle" class="cardTitle">Boundary</text>
+  <rect x="1734" y="396" width="120" height="52" rx="6" fill="#FEF3C7" stroke="#F59E0B"/>
+  <text x="1794" y="418" text-anchor="middle" class="bodyBold" fill="#92400E">Human-Owned</text>
+  <text x="1794" y="436" text-anchor="middle" class="bodyBold" fill="#92400E">Decisions Only</text>
+  <text x="1794" y="478" text-anchor="middle" class="body">Confirm · Escalate</text>
+  <text x="1794" y="498" text-anchor="middle" class="body">Dismiss · Need info</text>
+  <text x="1794" y="534" text-anchor="middle" class="body" fill="#64748B">Analyst / Investigator</text>
+  <text x="1794" y="550" text-anchor="middle" class="body" fill="#64748B">/ Risk Lead RBAC</text>
+
+  <!-- Offline & Scale Benchmark Suite Box -->
+  <rect x="1446" y="690" width="422" height="198" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.3"/>
+  <text x="1462" y="714" class="cardTitle">Ablation &amp; Scale Benchmark Suite (Python · LightGBM)</text>
+  <rect x="1462" y="724" width="390" height="24" rx="5" fill="#F1F5F9"/>
+  <text x="1657" y="740" text-anchor="middle" class="mono">engine/evaluate_ablation.py · scripts/benchmark_scale.py</text>
+  <text x="1460" y="770" font-size="10.4" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#334155">• Demo (25 cust): Static P@4=0.25 → <tspan font-weight="700" fill="#0F766E">Beh+Graph P@4=1.00 (FPR=0.00)</tspan></text>
+  <text x="1460" y="792" font-size="10.4" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#334155">• Scale (500 cust / 16.5k evts): Static P@20=0.50 (PR-AUC=0.2405)</text>
+  <text x="1470" y="810" font-size="10.4" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#0F766E">→ Beh+Graph: P@20=1.00 · PR-AUC=0.9878 · ROC=0.9992 · FPR=0</text>
+  <text x="1460" y="834" font-size="10.4" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" fill="#334155">• Holdout Split: separates Confirm/Dismiss cases from eval metrics</text>
+  <text x="1460" y="856" class="monoIndigo">→ outputs/ablation_metrics.json &amp; outputs/scale_benchmark.json</text>
+
+  <!-- ===================================================================== -->
+  <!-- ARROWS BETWEEN LAYERS                                                 -->
+  <!-- ===================================================================== -->
+  <!-- L1 Synthetic -> L2 Path A -->
+  <path d="M 330 270 L 424 270" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <!-- L1 CSV -> L2 Path B (Ingest) -->
+  <path d="M 318 560 L 368 560 L 368 680 L 424 680" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <!-- L2 Path A -> L3 Postgres Core -->
+  <path d="M 994 310 L 1074 310" fill="none" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arrowIndigo)"/>
+  <!-- L2 Path B -> L3 Audit & ModelRun -->
+  <path d="M 994 610 L 1074 610" fill="none" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arrowIndigo)"/>
+  <!-- L2 Path B (Ingest) -> L3 In-Memory Sandbox -->
+  <path d="M 976 780 L 1074 780" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <!-- L3 Core/Audit -> L4 UI Workbench -->
+  <path d="M 1364 310 L 1442 310" fill="none" stroke="#4338CA" stroke-width="1.8" marker-end="url(#arrowIndigo)"/>
+  <!-- L3 CSV Sandbox -> L4 Intake Modal -->
+  <path d="M 1364 780 L 1410 780 L 1410 560 L 1442 560" fill="none" stroke="#0F766E" stroke-width="1.8" marker-end="url(#arrowTeal)"/>
+  <!-- L4 UI -> Human Analyst -->
+  <path d="M 1708 422 L 1718 422" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+  <!-- Bottom Dashed Benchmark Pipeline Arrow (L1 Scale -> L2 Engine -> L4 Benchmark Suite) -->
+  <path d="M 191 874 L 191 926 L 1657 926 L 1657 894" fill="none" stroke="#64748B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#arrowSlate)"/>
+  <rect x="460" y="914" width="160" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="540" y="929" text-anchor="middle" class="mono">1. Feature + Graph</text>
+  <rect x="690" y="914" width="170" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="775" y="929" text-anchor="middle" class="mono">2. LightGBM + SHAP</text>
+  <rect x="935" y="914" width="320" height="22" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+  <text x="1095" y="929" text-anchor="middle" class="monoTeal">Direct Python Import (Bypasses PostgreSQL DB)</text>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM SAFETY & OPERATIONAL BOUNDARIES BAR                            -->
+  <!-- ===================================================================== -->
+  <rect x="36" y="956" width="1848" height="56" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3"/>
+  <text x="64" y="989" class="layerTitle" fill="#B91C1C">SAFETY &amp; OPERATIONAL BOUNDARIES:</text>
+
+  <rect x="392" y="968" width="320" height="32" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="552" y="988" text-anchor="middle" class="bodyBold" fill="#B91C1C">NO Live Bank / UPI / ATM Core APIs</text>
+
+  <rect x="732" y="968" width="320" height="32" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="892" y="988" text-anchor="middle" class="bodyBold" fill="#B91C1C">NO Autonomous Holds or Freezes</text>
+
+  <rect x="1072" y="968" width="340" height="32" rx="6" fill="#FEF2F2" stroke="#FECACA"/>
+  <text x="1242" y="988" text-anchor="middle" class="bodyBold" fill="#B91C1C">NO LLM in Scoring or Override Path</text>
+
+  <rect x="1432" y="968" width="430" height="32" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+  <text x="1647" y="988" text-anchor="middle" class="bodyBold" fill="#047857">Synthetic &amp; Manual CSV Data Only (Audit-Grounded Triage)</text>
+</svg>

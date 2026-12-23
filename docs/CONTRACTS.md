@@ -14,7 +14,7 @@
    - Behavioral baselines process events strictly chronologically (`event_time`) with zero lookahead bias using Median + MAD (`1.4826 * MAD`, floored) and segment cold-start fallback when `prior_tx_count < 3`.
    - Graph traversal filters benign super-nodes with `degree > 15` (configurable via `SUPER_NODE_DEGREE_LIMIT`, default `15`) so shared utility/payroll/NAT hubs do not pollute mule-ring discovery.
    - Ground-truth evaluation columns (`scenario_tag`, `is_planted_fraud`, `is_fraud_signal_gt`) are strictly isolated from feature, graph, and scoring engines.
-5. **Default PII Masking:** Customer names, emails, phones, and full account numbers are masked in all default API responses (`GET /cases`, `GET /cases/{id}`, `GET /audit-logs`, copilot summaries). Unmasking requires `POST /api/v1/cases/{case_id}/reveal-pii` by `investigator` or `risk_lead` and writes a `PII_REVEAL` row to `audit_logs`.
+5. **Default PII Masking:** Customer personal identifiers (`full_name`, `email`, `phone`, `account_number_full`) are masked in all default API responses (`GET /cases`, `GET /cases/{id}`, `GET /audit-logs`, copilot summaries); synthetic system IDs (`CUST_xxxx`) are retained for correlation. Unmasking PII requires `POST /api/v1/cases/{case_id}/reveal-pii` by `investigator` or `risk_lead` and writes a `PII_REVEAL` row to `audit_logs`.
 6. **Append-Only Auditability:** `audit_logs` is strictly immutable. No `UPDATE`, `PATCH`, or `DELETE` endpoints or ORM mutations exist, and a database-level trigger (`prevent_audit_log_mutation`) raises an exception on any `UPDATE` or `DELETE`.
 7. **Atomic Dispositions:** `POST /api/v1/cases/{case_id}/decision` runs inside a single database transaction with row locking (`SELECT ... FOR UPDATE`), validates a non-empty `reason`, enforces `Idempotency-Key` deduplication, updates `cases.status`, and appends an immutable `audit_logs` entry.
 
@@ -33,7 +33,7 @@
 | `flagged_entities` | `flagged_id` (String) | `entity_type`, `entity_id`, `flag_reason`, `severity`, `source`, `flagged_at` | Composite index `(entity_type, entity_id)` |
 | `events` | `event_id` (String) | `customer_id` (FK), `account_id` (FK), `device_id` (FK), `ip_id` (FK), `counterparty_id` (FK), `event_type`, `amount`, `currency`, `channel`, `country_code`, `city`, `is_new_device`, `is_new_ip`, `is_new_counterparty`, `is_vpn`, `event_time`, `observed_at`, `metadata_json`, `is_fraud_signal_gt` (eval only) | Composite index `(customer_id, event_time)`, `event_type`, `observed_at` |
 | `cases` | `case_id` (String) | `customer_id` (FK, unique), `account_id` (FK), `window_start`, `window_end`, `status`, `risk_score`, `risk_tier`, `rule_score`, `behavior_score`, `graph_score`, `isolation_score`, `pattern_tags`, `top_reasons`, `feature_vector`, `subgraph_json`, `copilot_summary`, `model_version`, `event_count_48h`, `total_outbound_48h`, `last_decision`, `last_decision_reason`, `last_decision_by`, `last_decision_at` | Indexed `risk_score`, `risk_tier`, `status`, `customer_id` |
-| `audit_logs` | `id` (Integer) | `case_id` (FK nullable), `actor_username`, `actor_role`, `action`, `reason`, `idempotency_key`, `before_state`, `after_state`, `metadata_json`, `created_at` | Unique `(case_id, idempotency_key)` where key is non-null; DB trigger blocks `UPDATE` & `DELETE` |
+| `audit_logs` | `id` (Integer) | `case_id` (FK nullable), `actor_username`, `actor_role`, `action`, `reason`, `idempotency_key`, `before_state`, `after_state`, `metadata_json`, `created_at` | Partial unique index `uq_audit_logs_idempotency_key` on `idempotency_key` where non-null; DB trigger blocks `UPDATE` & `DELETE` |
 | `model_runs` | `id` (Integer) | `model_version` (unique), `run_type`, `triggered_by`, `params_json`, `metrics_json`, `notes`, `created_at` | Unique `model_version` |
 
 ---
@@ -53,6 +53,8 @@
 | `GET /api/v1/audit-logs` | Allow | Allow | Allow | Read-only paginated log stream |
 | `GET /api/v1/metrics/ablation` | Allow | Allow | Allow | Ablation metrics & `model_runs` |
 | `POST /api/v1/fde/tune` | **403** | **403** | Allow | Tunes weights/thresholds, logs `TUNE_MODEL` |
+| `GET /api/v1/ingest/sample-csv` | Allow | Allow | Allow | Built-in unseen canonical sample CSV |
+| `POST /api/v1/ingest/csv` | Allow | Allow | Allow | In-memory unseen CSV scoring (`20/min`) |
 
 ---
 
@@ -76,7 +78,8 @@ All `4xx` and `5xx` error responses (including auth, RBAC, validation, rate limi
 ### Standard Error Codes
 - `401` `AUTH_REQUIRED` / `INVALID_CREDENTIALS` / `TOKEN_EXPIRED` / `INVALID_TOKEN`
 - `403` `INSUFFICIENT_ROLE`
-- `404` `CASE_NOT_FOUND` / `RESOURCE_NOT_FOUND`
+- `404` `CASE_NOT_FOUND` / `RESOURCE_NOT_FOUND` / `HTTP_404` (unmatched route)
+- `405` `HTTP_405` (method not allowed)
 - `409` `IDEMPOTENCY_CONFLICT`
 - `422` `VALIDATION_ERROR`
 - `429` `RATE_LIMIT_EXCEEDED`
@@ -125,7 +128,7 @@ All `4xx` and `5xx` error responses (including auth, RBAC, validation, rate limi
   Request: `{"reason": "string (optional, defaults to 'Investigator PII verification')"}`  
   Response (`200 OK`): `{"case_id", "customer_id", "full_name", "email", "phone", "account_number_full", "revealed_by", "audit_log_id", "revealed_at"}`
 - `POST /api/v1/cases/{case_id}/decision`  
-  Headers: `Idempotency-Key: <unique-key>` (optional fallback generated if omitted, recommended required from UI)  
+  Headers: `Idempotency-Key: <unique-key>` (optional—stored as `null` when omitted; UI always generates a UUIDv4 key)  
   Request: `{"action": "Confirm | Escalate | Dismiss | Need info", "reason": "non-empty string (min 3 chars)"}`  
   Action -> Case Status Mapping:
   - `Confirm` -> `confirmed` (`DECISION_CONFIRM`)
@@ -137,13 +140,20 @@ All `4xx` and `5xx` error responses (including auth, RBAC, validation, rate limi
   Returns `CopilotSummary` (read-only grounded summary, evidence citations, trace metadata, `scores_immutable_verified: true`).
 
 ### 5.3 Audit, Ablation Metrics & FDE Tuning
-- `GET /api/v1/audit-logs?case_id=&action=&limit=100&offset=0` -> `200 OK`  
+- `GET /api/v1/audit-logs?case_id=&action=&actor_username=&limit=100&offset=0` -> `200 OK`  
   Returns `{"items": [AuditLogItem...], "total": int}`.
 - `GET /api/v1/metrics/ablation` -> `200 OK`  
   Returns `AblationMetricsResponse` containing Static Rules vs. Behavior-Only vs. Behavior + Graph (`Precision@K` for `K=4`, Recall, FPR), plus `latest_model_run` and `model_runs`.
 - `POST /api/v1/fde/tune` (`risk_lead` only)  
   Request: `{"notes": "string | null", "apply_reweight": true}`  
-  Incorporates `confirmed`/`dismissed` dispositions, evaluates before/after metrics, writes new `model_runs` version, logs `TUNE_MODEL` in `audit_logs`, and returns `FDETuneResponse`.
+  Incorporates `confirmed`/`dismissed` dispositions, evaluates before/after metrics plus unreviewed holdout metrics (`holdout_metrics` + `evaluation_note` excluding confirmed/dismissed cases), writes a new `model_runs` version, logs `TUNE_MODEL` in `audit_logs`, and returns `FDETuneResponse`.
+
+### 5.4 Unseen CSV Ingestion (`POST /api/v1/ingest/csv`)
+- `GET /api/v1/ingest/sample-csv` -> `200 OK` (`text/csv`, authenticated) returns `data/sample_unseen_ledger.csv`.
+- `POST /api/v1/ingest/csv` (`multipart/form-data` with `file`, max 8 MB / 5,000 rows, rate-limited `20/minute`) -> `200 OK` `CsvIngestResponse`:
+  - Supports **canonical Context Sentinel CSV** and **IBM AML HI-Small CSV** (`Timestamp, Account, Account.1, Amount Paid, ..., Is Laundering`).
+  - Ground-truth outcome labels (`Is Laundering`, `is_fraud`) are stripped prior to feature extraction, graph construction, and scoring, and retained only for optional post-hoc `eval_summary`.
+  - Runs strictly in-memory via the production engines (`behavior_features`, `graph_features`, `score_explain`, `copilot_summary`) with zero mutation to seeded PostgreSQL tables.
 
 ---
 
