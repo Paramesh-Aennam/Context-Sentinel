@@ -1,0 +1,811 @@
+{
+  "generated_at": "2026-12-23T18:38:55.492676+00:00",
+  "demo_cohort_25": {
+    "customers": 25,
+    "events": 982,
+    "fraud_cases": 4,
+    "models": {
+      "Static Rules": {
+        "accuracy": 0.6,
+        "precision": 0.125,
+        "recall": 0.25,
+        "f1": 0.1667,
+        "fpr": 0.3333,
+        "precision_at_k": 0.25,
+        "k": 4,
+        "pr_auc": 0.245,
+        "roc_auc": 0.4583,
+        "confusion_matrix": {
+          "tp": 1,
+          "fp": 7,
+          "tn": 14,
+          "fn": 3
+        }
+      },
+      "IsolationForest Only": {
+        "accuracy": 0.84,
+        "precision": 0.5,
+        "recall": 0.75,
+        "f1": 0.6,
+        "fpr": 0.1429,
+        "precision_at_k": 0.5,
+        "k": 4,
+        "pr_auc": 0.6845,
+        "roc_auc": 0.9167,
+        "confusion_matrix": {
+          "tp": 3,
+          "fp": 3,
+          "tn": 18,
+          "fn": 1
+        }
+      },
+      "Behavior-Only (LGB + Iso)": {
+        "accuracy": 0.92,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "f1": 0.8,
+        "fpr": 0.0952,
+        "precision_at_k": 0.75,
+        "k": 4,
+        "pr_auc": 0.9167,
+        "roc_auc": 0.9762,
+        "confusion_matrix": {
+          "tp": 4,
+          "fp": 2,
+          "tn": 19,
+          "fn": 0
+        }
+      },
+      "Behavior + Graph (Full Fusion)": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "fpr": 0.0,
+        "precision_at_k": 1.0,
+        "k": 4,
+        "pr_auc": 1.0,
+        "roc_auc": 1.0,
+        "confusion_matrix": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 21,
+          "fn": 0
+        }
+      }
+    },
+    "spotlights": [
+      {
+        "case_id": "CASE_0002",
+        "customer_id": "CUST_0002",
+        "scenario_tag": "planted_ato_intl_burst",
+        "is_fraud": true,
+        "rule_score": 100.0,
+        "isolation_score": 100.0,
+        "behavior_score": 99.73,
+        "graph_score": 40.0,
+        "risk_score": 99.91,
+        "risk_tier": "High",
+        "top_shap_drivers": [
+          "max_amount_zscore (+4.20)",
+          "new_device_count_48h (+1.89)"
+        ]
+      },
+      {
+        "case_id": "CASE_0005",
+        "customer_id": "CUST_0005",
+        "scenario_tag": "planted_shared_device_ring",
+        "is_fraud": true,
+        "rule_score": 0.0,
+        "isolation_score": 48.55,
+        "behavior_score": 89.39,
+        "graph_score": 81.0,
+        "risk_score": 93.53,
+        "risk_tier": "High",
+        "top_shap_drivers": [
+          "max_amount_zscore (+4.19)",
+          "new_device_count_48h (+1.90)"
+        ]
+      },
+      {
+        "case_id": "CASE_0006",
+        "customer_id": "CUST_0006",
+        "scenario_tag": "planted_shared_device_ring",
+        "is_fraud": true,
+        "rule_score": 0.0,
+        "isolation_score": 41.91,
+        "behavior_score": 52.25,
+        "graph_score": 81.0,
+        "risk_score": 85.7,
+        "risk_tier": "High",
+        "top_shap_drivers": [
+          "max_amount_zscore (+3.95)",
+          "new_device_count_48h (+1.89)"
+        ]
+      },
+      {
+        "case_id": "CASE_0007",
+        "customer_id": "CUST_0007",
+        "scenario_tag": "planted_shared_device_ring",
+        "is_fraud": true,
+        "rule_score": 0.0,
+        "isolation_score": 57.11,
+        "behavior_score": 90.15,
+        "graph_score": 100.0,
+        "risk_score": 94.4,
+        "risk_tier": "High",
+        "top_shap_drivers": [
+          "max_amount_zscore (+4.19)",
+          "new_device_count_48h (+1.89)"
+        ]
+      },
+      {
+        "case_id": "CASE_0009",
+        "customer_id": "CUST_0009",
+        "scenario_tag": "benign_travel_lookalike",
+        "is_fraud": false,
+        "rule_score": 100.0,
+        "isolation_score": 74.0,
+        "behavior_score": 74.13,
+        "graph_score": 0.0,
+        "risk_score": 13.76,
+        "risk_tier": "Low",
+        "top_shap_drivers": [
+          "max_amount_zscore (+2.57)",
+          "isolation_score (+0.58)"
+        ]
+      },
+      {
+        "case_id": "CASE_0014",
+        "customer_id": "CUST_0014",
+        "scenario_tag": "benign_device_upgrade",
+        "is_fraud": false,
+        "rule_score": 0.0,
+        "isolation_score": 49.98,
+        "behavior_score": 59.19,
+        "graph_score": 0.0,
+        "risk_score": 15.84,
+        "risk_tier": "Low",
+        "top_shap_drivers": [
+          "max_amount_zscore (+1.99)",
+          "new_device_count_48h (+0.99)"
+        ]
+      },
+      {
+        "case_id": "CASE_0021",
+        "customer_id": "CUST_0021",
+        "scenario_tag": "benign_cold_start",
+        "is_fraud": false,
+        "rule_score": 0.0,
+        "isolation_score": 49.26,
+        "behavior_score": 9.05,
+        "graph_score": 0.0,
+        "risk_score": 5.96,
+        "risk_tier": "Low",
+        "top_shap_drivers": [
+          "new_ip_count_48h (+0.05)",
+          "new_counterparty_count_48h (+0.02)"
+        ]
+      }
+    ],
+    "holdout_after_2_reviews": {
+      "holdout_case_count": 23,
+      "holdout_fraud_count": 3,
+      "reviewed_feedback_count": 2,
+      "k": 3,
+      "overlap_warning": "2 reviewed case(s) excluded from holdout split to prevent feedback leakage.",
+      "models": [
+        {
+          "model_name": "Static Rules",
+          "score_key": "rule_score",
+          "k": 3,
+          "alert_threshold": 45.0,
+          "precision_at_k": 0.0,
+          "recall": 0.0,
+          "false_positive_rate": 0.3,
+          "true_positives": 0,
+          "false_positives": 6,
+          "top_k_case_ids": [
+            "CASE_0003",
+            "CASE_0012",
+            "CASE_0015"
+          ],
+          "flagged_case_ids": [
+            "CASE_0003",
+            "CASE_0012",
+            "CASE_0015",
+            "CASE_0018",
+            "CASE_0019",
+            "CASE_0023"
+          ]
+        },
+        {
+          "model_name": "Behavior-Only",
+          "score_key": "behavior_score",
+          "k": 3,
+          "alert_threshold": 45.0,
+          "precision_at_k": 0.6667,
+          "recall": 1.0,
+          "false_positive_rate": 0.05,
+          "true_positives": 3,
+          "false_positives": 1,
+          "top_k_case_ids": [
+            "CASE_0007",
+            "CASE_0005",
+            "CASE_0014"
+          ],
+          "flagged_case_ids": [
+            "CASE_0007",
+            "CASE_0005",
+            "CASE_0014",
+            "CASE_0006"
+          ]
+        },
+        {
+          "model_name": "Behavior + Graph",
+          "score_key": "risk_score",
+          "k": 3,
+          "alert_threshold": 45.0,
+          "precision_at_k": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": 0.0,
+          "true_positives": 3,
+          "false_positives": 0,
+          "top_k_case_ids": [
+            "CASE_0007",
+            "CASE_0005",
+            "CASE_0006"
+          ],
+          "flagged_case_ids": [
+            "CASE_0007",
+            "CASE_0005",
+            "CASE_0006"
+          ]
+        }
+      ]
+    }
+  },
+  "multiseed_scale_500": {
+    "seeds": [
+      777,
+      1024,
+      2026
+    ],
+    "total_accounts_evaluated": 1500,
+    "total_events_evaluated": 49536,
+    "mean_runtime_seconds": 0.871,
+    "per_seed": [
+      {
+        "seed": 777,
+        "customers": 500,
+        "events": 16513,
+        "fraud_cases": 25,
+        "runtime_seconds": 0.907,
+        "models": {
+          "Static Rules": {
+            "accuracy": 0.78,
+            "precision": 0.0952,
+            "recall": 0.4,
+            "f1": 0.1538,
+            "fpr": 0.2,
+            "precision_at_k": 0.5,
+            "k": 20,
+            "pr_auc": 0.2405,
+            "roc_auc": 0.5926,
+            "confusion_matrix": {
+              "tp": 10,
+              "fp": 95,
+              "tn": 380,
+              "fn": 15
+            }
+          },
+          "IsolationForest Only": {
+            "accuracy": 0.898,
+            "precision": 0.2903,
+            "recall": 0.72,
+            "f1": 0.4138,
+            "fpr": 0.0926,
+            "precision_at_k": 0.7,
+            "k": 20,
+            "pr_auc": 0.6683,
+            "roc_auc": 0.9559,
+            "confusion_matrix": {
+              "tp": 18,
+              "fp": 44,
+              "tn": 431,
+              "fn": 7
+            }
+          },
+          "Behavior-Only (LGB + Iso)": {
+            "accuracy": 0.978,
+            "precision": 0.7059,
+            "recall": 0.96,
+            "f1": 0.8136,
+            "fpr": 0.0211,
+            "precision_at_k": 0.85,
+            "k": 20,
+            "pr_auc": 0.9065,
+            "roc_auc": 0.9939,
+            "confusion_matrix": {
+              "tp": 24,
+              "fp": 10,
+              "tn": 465,
+              "fn": 1
+            }
+          },
+          "Behavior + Graph (Full Fusion)": {
+            "accuracy": 0.996,
+            "precision": 1.0,
+            "recall": 0.92,
+            "f1": 0.9583,
+            "fpr": 0.0,
+            "precision_at_k": 1.0,
+            "k": 20,
+            "pr_auc": 0.9878,
+            "roc_auc": 0.9992,
+            "confusion_matrix": {
+              "tp": 23,
+              "fp": 0,
+              "tn": 475,
+              "fn": 2
+            }
+          }
+        }
+      },
+      {
+        "seed": 1024,
+        "customers": 500,
+        "events": 16511,
+        "fraud_cases": 25,
+        "runtime_seconds": 0.813,
+        "models": {
+          "Static Rules": {
+            "accuracy": 0.778,
+            "precision": 0.0943,
+            "recall": 0.4,
+            "f1": 0.1527,
+            "fpr": 0.2021,
+            "precision_at_k": 0.5,
+            "k": 20,
+            "pr_auc": 0.2814,
+            "roc_auc": 0.5977,
+            "confusion_matrix": {
+              "tp": 10,
+              "fp": 96,
+              "tn": 379,
+              "fn": 15
+            }
+          },
+          "IsolationForest Only": {
+            "accuracy": 0.904,
+            "precision": 0.338,
+            "recall": 0.96,
+            "f1": 0.5,
+            "fpr": 0.0989,
+            "precision_at_k": 0.55,
+            "k": 20,
+            "pr_auc": 0.6431,
+            "roc_auc": 0.9623,
+            "confusion_matrix": {
+              "tp": 24,
+              "fp": 47,
+              "tn": 428,
+              "fn": 1
+            }
+          },
+          "Behavior-Only (LGB + Iso)": {
+            "accuracy": 0.974,
+            "precision": 0.6667,
+            "recall": 0.96,
+            "f1": 0.7869,
+            "fpr": 0.0253,
+            "precision_at_k": 0.95,
+            "k": 20,
+            "pr_auc": 0.9616,
+            "roc_auc": 0.9971,
+            "confusion_matrix": {
+              "tp": 24,
+              "fp": 12,
+              "tn": 463,
+              "fn": 1
+            }
+          },
+          "Behavior + Graph (Full Fusion)": {
+            "accuracy": 0.994,
+            "precision": 1.0,
+            "recall": 0.88,
+            "f1": 0.9362,
+            "fpr": 0.0,
+            "precision_at_k": 1.0,
+            "k": 20,
+            "pr_auc": 0.9886,
+            "roc_auc": 0.9992,
+            "confusion_matrix": {
+              "tp": 22,
+              "fp": 0,
+              "tn": 475,
+              "fn": 3
+            }
+          }
+        }
+      },
+      {
+        "seed": 2026,
+        "customers": 500,
+        "events": 16512,
+        "fraud_cases": 25,
+        "runtime_seconds": 0.892,
+        "models": {
+          "Static Rules": {
+            "accuracy": 0.762,
+            "precision": 0.0877,
+            "recall": 0.4,
+            "f1": 0.1439,
+            "fpr": 0.2189,
+            "precision_at_k": 0.5,
+            "k": 20,
+            "pr_auc": 0.2983,
+            "roc_auc": 0.5949,
+            "confusion_matrix": {
+              "tp": 10,
+              "fp": 104,
+              "tn": 371,
+              "fn": 15
+            }
+          },
+          "IsolationForest Only": {
+            "accuracy": 0.898,
+            "precision": 0.2969,
+            "recall": 0.76,
+            "f1": 0.427,
+            "fpr": 0.0947,
+            "precision_at_k": 0.6,
+            "k": 20,
+            "pr_auc": 0.657,
+            "roc_auc": 0.9627,
+            "confusion_matrix": {
+              "tp": 19,
+              "fp": 45,
+              "tn": 430,
+              "fn": 6
+            }
+          },
+          "Behavior-Only (LGB + Iso)": {
+            "accuracy": 0.984,
+            "precision": 0.8148,
+            "recall": 0.88,
+            "f1": 0.8462,
+            "fpr": 0.0105,
+            "precision_at_k": 0.95,
+            "k": 20,
+            "pr_auc": 0.936,
+            "roc_auc": 0.9943,
+            "confusion_matrix": {
+              "tp": 22,
+              "fp": 5,
+              "tn": 470,
+              "fn": 3
+            }
+          },
+          "Behavior + Graph (Full Fusion)": {
+            "accuracy": 0.994,
+            "precision": 1.0,
+            "recall": 0.88,
+            "f1": 0.9362,
+            "fpr": 0.0,
+            "precision_at_k": 1.0,
+            "k": 20,
+            "pr_auc": 0.9702,
+            "roc_auc": 0.998,
+            "confusion_matrix": {
+              "tp": 22,
+              "fp": 0,
+              "tn": 475,
+              "fn": 3
+            }
+          }
+        }
+      }
+    ],
+    "summary_mean_std": {
+      "Static Rules": {
+        "accuracy": {
+          "mean": 0.7733,
+          "std": 0.0081
+        },
+        "precision": {
+          "mean": 0.0924,
+          "std": 0.0033
+        },
+        "recall": {
+          "mean": 0.4,
+          "std": 0.0
+        },
+        "f1": {
+          "mean": 0.1501,
+          "std": 0.0044
+        },
+        "fpr": {
+          "mean": 0.207,
+          "std": 0.0085
+        },
+        "precision_at_k": {
+          "mean": 0.5,
+          "std": 0.0
+        },
+        "pr_auc": {
+          "mean": 0.2734,
+          "std": 0.0243
+        },
+        "roc_auc": {
+          "mean": 0.5951,
+          "std": 0.0021
+        }
+      },
+      "IsolationForest Only": {
+        "accuracy": {
+          "mean": 0.9,
+          "std": 0.0028
+        },
+        "precision": {
+          "mean": 0.3084,
+          "std": 0.0211
+        },
+        "recall": {
+          "mean": 0.8133,
+          "std": 0.105
+        },
+        "f1": {
+          "mean": 0.4469,
+          "std": 0.0379
+        },
+        "fpr": {
+          "mean": 0.0954,
+          "std": 0.0026
+        },
+        "precision_at_k": {
+          "mean": 0.6167,
+          "std": 0.0624
+        },
+        "pr_auc": {
+          "mean": 0.6561,
+          "std": 0.0103
+        },
+        "roc_auc": {
+          "mean": 0.9603,
+          "std": 0.0031
+        }
+      },
+      "Behavior-Only (LGB + Iso)": {
+        "accuracy": {
+          "mean": 0.9787,
+          "std": 0.0041
+        },
+        "precision": {
+          "mean": 0.7291,
+          "std": 0.0627
+        },
+        "recall": {
+          "mean": 0.9333,
+          "std": 0.0377
+        },
+        "f1": {
+          "mean": 0.8156,
+          "std": 0.0242
+        },
+        "fpr": {
+          "mean": 0.019,
+          "std": 0.0062
+        },
+        "precision_at_k": {
+          "mean": 0.9167,
+          "std": 0.0471
+        },
+        "pr_auc": {
+          "mean": 0.9347,
+          "std": 0.0225
+        },
+        "roc_auc": {
+          "mean": 0.9951,
+          "std": 0.0014
+        }
+      },
+      "Behavior + Graph (Full Fusion)": {
+        "accuracy": {
+          "mean": 0.9947,
+          "std": 0.0009
+        },
+        "precision": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "recall": {
+          "mean": 0.8933,
+          "std": 0.0189
+        },
+        "f1": {
+          "mean": 0.9436,
+          "std": 0.0104
+        },
+        "fpr": {
+          "mean": 0.0,
+          "std": 0.0
+        },
+        "precision_at_k": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "pr_auc": {
+          "mean": 0.9822,
+          "std": 0.0085
+        },
+        "roc_auc": {
+          "mean": 0.9988,
+          "std": 0.0006
+        }
+      }
+    }
+  },
+  "prior_5fold_cv": {
+    "LightGBM (Behavior-Only Features)": {
+      "samples": 610,
+      "positives": 190,
+      "accuracy": {
+        "mean": 0.9754,
+        "std": 0.009
+      },
+      "f1": {
+        "mean": 0.9613,
+        "std": 0.014
+      },
+      "pr_auc": {
+        "mean": 0.9927,
+        "std": 0.0062
+      },
+      "roc_auc": {
+        "mean": 0.9967,
+        "std": 0.0028
+      }
+    },
+    "LightGBM (Behavior + Graph Features)": {
+      "samples": 610,
+      "positives": 190,
+      "accuracy": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "f1": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "pr_auc": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "roc_auc": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "unseen_csv_tests": {
+    "data/test_unseen_cohort.csv": {
+      "detected_format": "canonical_context_sentinel",
+      "total_rows": 111,
+      "unique_customers": 23,
+      "delayed_observation_events": 3,
+      "super_nodes_pruned": [
+        "U_CP_GROCERY",
+        "U_CP_UTILITY_HUB",
+        "U_IP_CORP_NAT_HUB"
+      ],
+      "eval_summary": null,
+      "top_cases": [
+        {
+          "case_id": "CSV_UNSEEN_CUST_01",
+          "risk_score": 99.88,
+          "risk_tier": "High",
+          "rule_score": 100.0,
+          "behavior_score": 99.67,
+          "graph_score": 0.0,
+          "isolation_score": 100.0
+        },
+        {
+          "case_id": "CSV_UNSEEN_CUST_03",
+          "risk_score": 94.3,
+          "risk_tier": "High",
+          "rule_score": 0.0,
+          "behavior_score": 90.94,
+          "graph_score": 61.0,
+          "isolation_score": 54.15
+        },
+        {
+          "case_id": "CSV_UNSEEN_CUST_04",
+          "risk_score": 93.91,
+          "risk_tier": "High",
+          "rule_score": 0.0,
+          "behavior_score": 90.36,
+          "graph_score": 61.0,
+          "isolation_score": 50.95
+        },
+        {
+          "case_id": "CSV_UNSEEN_CUST_02",
+          "risk_score": 93.59,
+          "risk_tier": "High",
+          "rule_score": 0.0,
+          "behavior_score": 89.61,
+          "graph_score": 61.0,
+          "isolation_score": 48.87
+        },
+        {
+          "case_id": "CSV_UNSEEN_CUST_05",
+          "risk_score": 15.51,
+          "risk_tier": "Low",
+          "rule_score": 80.0,
+          "behavior_score": 90.18,
+          "graph_score": 0.0,
+          "isolation_score": 71.01
+        },
+        {
+          "case_id": "CSV_UNSEEN_CUST_06",
+          "risk_score": 8.51,
+          "risk_tier": "Low",
+          "rule_score": 0.0,
+          "behavior_score": 13.47,
+          "graph_score": 0.0,
+          "isolation_score": 68.15
+        }
+      ]
+    },
+    "data/test_unseen_ibm_aml.csv": {
+      "detected_format": "ibm_aml_hi_small",
+      "total_rows": 18,
+      "unique_customers": 4,
+      "delayed_observation_events": 0,
+      "super_nodes_pruned": [],
+      "eval_summary": {
+        "labeled_customers": 4,
+        "labeled_fraud_customers": 2,
+        "flagged_true_positives": 2
+      },
+      "top_cases": [
+        {
+          "case_id": "CSV_IBM_AC_LAUNDER_901",
+          "risk_score": 85.82,
+          "risk_tier": "High",
+          "rule_score": 0.0,
+          "behavior_score": 54.35,
+          "graph_score": 18.0,
+          "isolation_score": 56.4
+        },
+        {
+          "case_id": "CSV_IBM_AC_LAUNDER_902",
+          "risk_score": 76.8,
+          "risk_tier": "High",
+          "rule_score": 0.0,
+          "behavior_score": 32.98,
+          "graph_score": 18.0,
+          "isolation_score": 0.0
+        },
+        {
+          "case_id": "CSV_IBM_AC_RETAIL_102",
+          "risk_score": 12.43,
+          "risk_tier": "Low",
+          "rule_score": 0.0,
+          "behavior_score": 20.01,
+          "graph_score": 0.0,
+          "isolation_score": 100.0
+        },
+        {
+          "case_id": "CSV_IBM_AC_RETAIL_101",
+          "risk_score": 2.6,
+          "risk_tier": "Low",
+          "rule_score": 0.0,
+          "behavior_score": 3.96,
+          "graph_score": 0.0,
+          "isolation_score": 21.26
+        }
+      ]
+    }
+  }
+}
