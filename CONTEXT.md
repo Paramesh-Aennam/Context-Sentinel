@@ -22,6 +22,9 @@
 
 ```text
 JATAYU/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── GEMINI.md
 ├── BUILD_PLAN.md
 ├── CONTEXT.md
